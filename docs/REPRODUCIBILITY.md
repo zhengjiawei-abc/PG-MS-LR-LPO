@@ -34,6 +34,32 @@ code\.venv\Scripts\python.exe datasets\fetch_burgers_external.py `
   --samples 1000
 ```
 
+The full fair cross-viscosity comparison uses the official partitions
+`train=1000:9000`, `dev=9000:10000`, and `test=0:1000`:
+
+```powershell
+code\.venv\Scripts\python.exe datasets\download_parallel.py `
+  --url https://hf-mirror.com/datasets/pdebench/Burgers/resolve/main/1D_Burgers_Sols_Nu0.1.hdf5 `
+  --output datasets\pdebench_raw\1D_Burgers_Sols_Nu0.1.hdf5 `
+  --sha256 8d6a049dddb30820a09abb7b5092c0960ab04661941ed58b990786a30c0d0e5a `
+  --connections 32
+
+code\.venv\Scripts\python.exe datasets\fetch_burgers_external.py `
+  --input datasets\pdebench_raw\1D_Burgers_Sols_Nu0.1.hdf5 `
+  --output datasets\external\burgers_nu0.1_full\train.npz `
+  --start 1000 --samples 8000 --batch-size 128
+```
+
+Copy the existing official `dev.npz` and `test.npz` into
+`datasets\external\burgers_nu0.1_full`, then convert all three splits:
+
+```powershell
+code\.venv\Scripts\python.exe datasets\npz_fields_to_parquet.py `
+  --input-dir datasets\external\burgers_nu0.1_full `
+  --output-dir datasets\external\burgers_nu0.1_full_parquet `
+  --prefix burgers_nu0.1_full --parameters Burgers_Sols_Nu0.1
+```
+
 ## Training and Evaluation
 
 Primary 1D dual-metric runs:
@@ -79,6 +105,30 @@ code\.venv\Scripts\python.exe code\baselines_1d_burgers.py `
   --steps 24000 --batch-size 64 --width 104 --modes 10 --layers 4 `
   --seed 7 --output-dir experiments\burgers_multiviscosity\fno_nu0.1_s7_24k
 ```
+
+Full-data baselines and the conditional PG model:
+
+```powershell
+code\.venv\Scripts\python.exe code\baselines_1d_burgers.py `
+  --model fno --data-dir datasets\external\burgers_nu0.1_full_parquet `
+  --dataset-prefix burgers_nu0.1_full --train-samples 8000 `
+  --dev-samples 1000 --test-samples 1000 `
+  --steps 24000 --batch-size 64 --width 104 --modes 10 --layers 4 `
+  --seed 7 --output-dir experiments\burgers_multiviscosity\fno_nu0.1_full_s7_24k
+
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --steps 6000 --batch-size 64 --grad-accum 16 `
+  --lr 0.0001 --eval-every 250 --seed 7 `
+  --distill-weight 0.0 --train-scope all `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_6k_full
+```
+
+The reported low-memory run used gradient accumulation to keep effective batch
+size 64 while other applications occupied the 8 GB GPU. On an idle GPU,
+`--grad-accum 1` uses the same optimizer-step budget directly. Every 250-step
+evaluation writes `training_state.pt`; pass `--resume` to continue from it.
 
 ## Selection Rules
 

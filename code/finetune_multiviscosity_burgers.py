@@ -25,13 +25,37 @@ DEFAULT_SOURCE = (
     / "model.pt"
 )
 DATA_001 = ROOT / "datasets" / "pdebench_burgers_official"
-DATA_01 = ROOT / "datasets" / "external" / "burgers_nu0.1"
+DATA_01_FULL = ROOT / "datasets" / "external" / "burgers_nu0.1_full"
 
 
 def load_npz(path: Path, limit: int) -> torch.Tensor:
     with np.load(path, allow_pickle=False) as data:
         fields = data["fields"][:limit]
     return torch.from_numpy(fields).float()
+
+
+def load_cache(path: Path, limit: int):
+    if not path.exists():
+        return None
+    fields = np.load(path, mmap_mode="r", allow_pickle=False)
+    if fields.shape[0] < limit:
+        raise ValueError(
+            f"{path} has {fields.shape[0]} samples, expected {limit}"
+        )
+    return fields[:limit]
+
+
+def gather_fields(fields, indices: torch.Tensor) -> torch.Tensor:
+    if torch.is_tensor(fields):
+        return fields[indices]
+    values = np.asarray(fields[indices.numpy()], dtype=np.float32)
+    return torch.from_numpy(values)
+
+
+def as_tensor(fields) -> torch.Tensor:
+    if torch.is_tensor(fields):
+        return fields
+    return torch.from_numpy(np.array(fields, dtype=np.float32, copy=True))
 
 
 def predict(
@@ -41,18 +65,28 @@ def predict(
 ) -> torch.Tensor:
     model.eval()
     outputs = []
+    parameter = next(model.parameters())
+    device = parameter.device
+    dtype = parameter.dtype
     label = torch.full(
         (1,),
         viscosity,
-        device=fields.device,
-        dtype=fields.dtype,
+        device=device,
+        dtype=dtype,
     )
     with torch.no_grad():
-        for start in range(0, fields.size(0), 64):
-            batch = fields[start : start + 64]
+        for start in range(0, fields.shape[0], 64):
+            batch = as_tensor(fields[start : start + 64]).to(
+                device=device,
+                dtype=dtype,
+                non_blocking=True,
+            )
             labels = label.expand(batch.size(0))
             outputs.append(
-                model.forward_grid(batch[:, :, 0, 0], viscosity=labels)
+                model.forward_grid(
+                    batch[:, :, 0, 0],
+                    viscosity=labels,
+                ).cpu()
             )
     model.train()
     return torch.cat(outputs, dim=0)
@@ -65,8 +99,8 @@ def evaluate(
 ) -> dict:
     first = predict(model, fields_001, NU)
     second = predict(model, fields_01, 0.1)
-    l2_001 = relative_l2(first, fields_001[..., 0])
-    l2_01 = relative_l2(second, fields_01[..., 0])
+    l2_001 = relative_l2(first, as_tensor(fields_001[..., 0]))
+    l2_01 = relative_l2(second, as_tensor(fields_01[..., 0]))
     return {
         "nu0.01_l2": l2_001,
         "nu0.1_l2": l2_01,
@@ -79,15 +113,23 @@ def main() -> None:
     parser.add_argument("--source-checkpoint", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--steps", type=int, default=6000)
     parser.add_argument("--batch-size", type=int, default=64)
+    parser.add_argument("--grad-accum", type=int, default=1)
     parser.add_argument("--lr", type=float, default=1.0e-4)
     parser.add_argument("--eval-every", type=int, default=250)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--distill-weight", type=float, default=1.0)
     parser.add_argument(
+        "--nu01-data-dir",
+        type=Path,
+        default=DATA_01_FULL,
+    )
+    parser.add_argument("--nu01-train-samples", type=int, default=8000)
+    parser.add_argument(
         "--train-scope",
         choices=("all", "decoder"),
         default="all",
     )
+    parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -99,6 +141,13 @@ def main() -> None:
         ),
     )
     args = parser.parse_args()
+    if args.grad_accum < 1:
+        raise ValueError("--grad-accum must be positive")
+    if args.batch_size % args.grad_accum != 0:
+        raise ValueError("--batch-size must be divisible by --grad-accum")
+    micro_batch_size = args.batch_size // args.grad_accum
+    if micro_batch_size % 2 != 0:
+        raise ValueError("micro batch size must be even")
     set_seed(args.seed)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -122,19 +171,40 @@ def main() -> None:
         for module in (model.context, model.dynamics):
             for parameter in module.parameters():
                 parameter.requires_grad = False
-    teacher = CoordAttentionOperator(config).to(device).eval()
-    teacher.load_state_dict(checkpoint["state_dict"], strict=False)
-    for parameter in teacher.parameters():
-        parameter.requires_grad = False
+    teacher = None
+    if args.distill_weight > 0:
+        teacher = CoordAttentionOperator(config).to(device).eval()
+        teacher.load_state_dict(checkpoint["state_dict"], strict=False)
+        for parameter in teacher.parameters():
+            parameter.requires_grad = False
 
-    train_001 = load_split(DATA_001 / "burgers_nu0.01_train_000.parquet", 8000).to(
-        device
+    train_001_path = DATA_001 / "burgers_nu0.01_train_000.parquet"
+    train_001 = load_cache(train_001_path.with_suffix(".cache.npy"), 8000)
+    if train_001 is None:
+        train_001 = load_split(train_001_path, 8000)
+    train_01 = load_cache(
+        args.nu01_data_dir / "train.cache.npy",
+        args.nu01_train_samples,
     )
-    train_01 = load_npz(DATA_01 / "train.npz", 2000).to(device)
-    dev_001 = load_split(DATA_001 / "burgers_nu0.01_dev.parquet", 1000).to(device)
-    dev_01 = load_npz(DATA_01 / "dev.npz", 1000).to(device)
-    test_001 = load_split(DATA_001 / "burgers_nu0.01_test.parquet", 1000).to(device)
-    test_01 = load_npz(DATA_01 / "test.npz", 1000).to(device)
+    if train_01 is None:
+        train_01 = load_npz(
+            args.nu01_data_dir / "train.npz",
+            args.nu01_train_samples,
+        )
+    dev_001_path = DATA_001 / "burgers_nu0.01_dev.parquet"
+    dev_001 = load_cache(dev_001_path.with_suffix(".cache.npy"), 1000)
+    if dev_001 is None:
+        dev_001 = load_split(dev_001_path, 1000)
+    dev_01 = load_cache(args.nu01_data_dir / "dev.cache.npy", 1000)
+    if dev_01 is None:
+        dev_01 = load_npz(args.nu01_data_dir / "dev.npz", 1000)
+    test_001_path = DATA_001 / "burgers_nu0.01_test.parquet"
+    test_001 = load_cache(test_001_path.with_suffix(".cache.npy"), 1000)
+    if test_001 is None:
+        test_001 = load_split(test_001_path, 1000)
+    test_01 = load_cache(args.nu01_data_dir / "test.cache.npy", 1000)
+    if test_01 is None:
+        test_01 = load_npz(args.nu01_data_dir / "test.npz", 1000)
 
     trainable_parameters = [
         parameter for parameter in model.parameters() if parameter.requires_grad
@@ -153,55 +223,107 @@ def main() -> None:
     best_step = 0
     best_state = copy.deepcopy(model.state_dict())
     history = []
+    start_step = 0
+    elapsed_before = 0.0
+    training_state_path = args.output_dir / "training_state.pt"
+    if args.resume and training_state_path.exists():
+        state = torch.load(
+            training_state_path,
+            map_location="cpu",
+            weights_only=False,
+        )
+        model.load_state_dict(state["model"])
+        optimizer.load_state_dict(state["optimizer"])
+        scheduler.load_state_dict(state["scheduler"])
+        best_score = state["best_score"]
+        best_step = state["best_step"]
+        best_state = state["best_state"]
+        history = state["history"]
+        start_step = state["step"]
+        elapsed_before = state["elapsed_seconds"]
+        if "torch_rng_state" in state:
+            torch.set_rng_state(state["torch_rng_state"])
+        if "cuda_rng_state" in state and torch.cuda.is_available():
+            torch.cuda.set_rng_state_all(state["cuda_rng_state"])
+        print(
+            f"resumed from step {start_step} at dev {best_score:.6f}",
+            flush=True,
+        )
     started = time.time()
     model.train()
 
-    for step in range(args.steps):
-        half = args.batch_size // 2
-        index_001 = torch.randint(0, train_001.size(0), (half,), device=device)
-        index_01 = torch.randint(0, train_01.size(0), (half,), device=device)
-        target = torch.cat(
-            [train_001[index_001], train_01[index_01]],
-            dim=0,
-        )
-        viscosity = torch.cat(
-            [
-                torch.full((half,), NU, device=device),
-                torch.full((args.batch_size - half,), 0.1, device=device),
-            ]
-        )
-        prediction = model.forward_grid(
-            target[:, :, 0, 0],
-            viscosity=viscosity,
-        )
-        data_001 = torch.mean(
-            (prediction[:half] - target[:half, :, :, 0]) ** 2
-        )
-        data_01 = torch.mean(
-            (prediction[half:] - target[half:, :, :, 0]) ** 2
-        )
-        with torch.no_grad():
-            teacher_001 = teacher.forward_grid(
-                target[:half, :, 0, 0],
-                viscosity=torch.full((half,), NU, device=device),
-            )
-        distillation = torch.mean((prediction[:half] - teacher_001) ** 2)
-        data_loss = 0.5 * (data_001 + data_01)
-        loss = data_loss + args.distill_weight * distillation
+    for step in range(start_step, args.steps):
         optimizer.zero_grad(set_to_none=True)
-        loss.backward()
+        loss_sum = 0.0
+        data_001_sum = 0.0
+        data_01_sum = 0.0
+        distillation_sum = 0.0
+        for _ in range(args.grad_accum):
+            half = micro_batch_size // 2
+            index_001 = torch.randint(0, train_001.shape[0], (half,))
+            index_01 = torch.randint(0, train_01.shape[0], (half,))
+            target = torch.cat(
+                [
+                    gather_fields(train_001, index_001),
+                    gather_fields(train_01, index_01),
+                ],
+                dim=0,
+            ).to(device=device, non_blocking=True)
+            viscosity = torch.cat(
+                [
+                    torch.full((half,), NU, device=device),
+                    torch.full((micro_batch_size - half,), 0.1, device=device),
+                ]
+            )
+            prediction = model.forward_grid(
+                target[:, :, 0, 0],
+                viscosity=viscosity,
+            )
+            data_001 = torch.mean(
+                (prediction[:half] - target[:half, :, :, 0]) ** 2
+            )
+            data_01 = torch.mean(
+                (prediction[half:] - target[half:, :, :, 0]) ** 2
+            )
+            if teacher is not None:
+                with torch.no_grad():
+                    teacher_001 = teacher.forward_grid(
+                        target[:half, :, 0, 0],
+                        viscosity=torch.full((half,), NU, device=device),
+                    )
+                distillation = torch.mean(
+                    (prediction[:half] - teacher_001) ** 2
+                )
+            else:
+                teacher_001 = None
+                distillation = prediction.new_zeros(())
+            data_loss = 0.5 * (data_001 + data_01)
+            loss = data_loss + args.distill_weight * distillation
+            loss_sum += float(loss.detach())
+            data_001_sum += float(data_001.detach())
+            data_01_sum += float(data_01.detach())
+            distillation_sum += float(distillation.detach())
+            (loss / args.grad_accum).backward()
+            del prediction, data_loss, loss, data_001, data_01, distillation
+            del target, viscosity
+            if teacher_001 is not None:
+                del teacher_001
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
         scheduler.step()
+        if torch.cuda.is_available() and (step + 1) % 50 == 0:
+            torch.cuda.empty_cache()
 
         if (step + 1) % args.eval_every == 0 or step + 1 == args.steps:
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
             metrics = evaluate(model, dev_001, dev_01)
             point = {
                 "step": step + 1,
-                "loss": float(loss.detach()),
-                "data_nu0.01": float(data_001.detach()),
-                "data_nu0.1": float(data_01.detach()),
-                "distillation": float(distillation.detach()),
+                "loss": loss_sum / args.grad_accum,
+                "data_nu0.01": data_001_sum / args.grad_accum,
+                "data_nu0.1": data_01_sum / args.grad_accum,
+                "distillation": distillation_sum / args.grad_accum,
                 **metrics,
             }
             history.append(point)
@@ -210,6 +332,26 @@ def main() -> None:
                 best_score = metrics["score"]
                 best_step = step + 1
                 best_state = copy.deepcopy(model.state_dict())
+            torch.save(
+                {
+                    "step": step + 1,
+                    "model": model.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "best_score": best_score,
+                    "best_step": best_step,
+                    "best_state": best_state,
+                    "history": history,
+                    "elapsed_seconds": elapsed_before + time.time() - started,
+                    "torch_rng_state": torch.get_rng_state(),
+                    "cuda_rng_state": (
+                        torch.cuda.get_rng_state_all()
+                        if torch.cuda.is_available()
+                        else None
+                    ),
+                },
+                training_state_path,
+            )
 
     model.load_state_dict(best_state)
     test_metrics = evaluate(model, test_001, test_01)
@@ -225,12 +367,16 @@ def main() -> None:
         "config": {
             "steps": args.steps,
             "batch_size": args.batch_size,
+            "grad_accum": args.grad_accum,
             "lr": args.lr,
             "seed": args.seed,
             "distill_weight": args.distill_weight,
             "train_scope": args.train_scope,
+            "nu01_data_dir": str(args.nu01_data_dir),
+            "nu01_train_samples": args.nu01_train_samples,
+            "resumed": args.resume,
         },
-        "training_seconds": time.time() - started,
+        "training_seconds": elapsed_before + time.time() - started,
         "history": history,
     }
     torch.save(

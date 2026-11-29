@@ -3,30 +3,44 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import subprocess
 import time
-import urllib.request
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 
-USER_AGENT = "Mozilla/5.0 PDEBench-downloader"
-
-
-def request(url: str, start: int | None = None, end: int | None = None):
-    headers = {"User-Agent": USER_AGENT}
-    if start is not None:
-        headers["Range"] = f"bytes={start}-{end}"
-    return urllib.request.Request(url, headers=headers)
-
-
 def content_length(url: str) -> int:
-    with urllib.request.urlopen(request(url, 0, 0), timeout=60) as response:
-        content_range = response.headers.get("Content-Range", "")
-        if "/" in content_range:
-            return int(content_range.rsplit("/", 1)[1])
-        length = response.headers.get("Content-Length")
-        if length and int(length) > 1:
-            return int(length)
+    for attempt in range(1, 7):
+        result = subprocess.run(
+            [
+                "curl.exe",
+                "-L",
+                "-sS",
+                "--fail",
+                "-r",
+                "0-0",
+                "-D",
+                "-",
+                "-o",
+                "NUL",
+                url,
+            ],
+            capture_output=True,
+            timeout=90,
+            check=False,
+        )
+        if result.returncode == 0:
+            headers = result.stdout.decode("latin-1", errors="replace")
+            for line in headers.splitlines():
+                if line.lower().startswith("content-range:"):
+                    return int(line.rsplit("/", 1)[1])
+            raise RuntimeError("server did not return Content-Range")
+        if attempt == 6:
+            raise RuntimeError(
+                result.stderr.decode("utf-8", errors="replace")
+            )
+        print(f"retry size probe {attempt}", flush=True)
+        time.sleep(min(2**attempt, 30))
     raise RuntimeError("could not determine remote file size")
 
 
@@ -39,35 +53,40 @@ def download_chunk(url: str, path: Path, start: int, end: int) -> None:
         offset = path.stat().st_size if path.exists() else 0
         if offset >= expected:
             return
-        try:
-            with urllib.request.urlopen(
-                request(url, start + offset, end),
-                timeout=120,
-            ) as response:
-                if response.status != 206:
-                    raise RuntimeError(
-                        f"range request returned HTTP {response.status}"
-                    )
-                with path.open("ab") as handle:
-                    while True:
-                        block = response.read(1024 * 1024)
-                        if not block:
-                            break
-                        handle.write(block)
-            if path.stat().st_size != expected:
-                raise RuntimeError(
-                    f"chunk size {path.stat().st_size} != expected {expected}"
-                )
+        with path.open("ab") as handle:
+            result = subprocess.run(
+                [
+                    "curl.exe",
+                    "-L",
+                    "-sS",
+                    "--fail",
+                    "-r",
+                    f"{start + offset}-{end}",
+                    url,
+                ],
+                stdout=handle,
+                stderr=subprocess.PIPE,
+                timeout=600,
+                check=False,
+            )
+        if path.stat().st_size == expected:
             return
-        except Exception as error:
-            if attempt == 10:
-                raise
-            print(f"retry {attempt} {path.name}: {error}", flush=True)
-            time.sleep(min(2**attempt, 30))
+        error = result.stderr.decode("utf-8", errors="replace")
+        if attempt == 10:
+            raise RuntimeError(
+                f"chunk {path.name} incomplete at "
+                f"{path.stat().st_size}/{expected}: {error}"
+            )
+        print(f"retry {attempt} {path.name}: {error}", flush=True)
+        time.sleep(min(2**attempt, 30))
 
 
-def md5(path: Path, block_size: int = 1024 * 1024) -> str:
-    digest = hashlib.md5()
+def file_hash(
+    path: Path,
+    algorithm: str,
+    block_size: int = 1024 * 1024,
+) -> str:
+    digest = hashlib.new(algorithm)
     with path.open("rb") as handle:
         for block in iter(lambda: handle.read(block_size), b""):
             digest.update(block)
@@ -78,7 +97,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--md5", required=True)
+    parser.add_argument("--md5")
+    parser.add_argument("--sha256")
     parser.add_argument("--connections", type=int, default=32)
     parser.add_argument("--chunk-mb", type=int, default=256)
     args = parser.parse_args()
@@ -145,10 +165,23 @@ def main() -> None:
                         break
                     output.write(block)
 
-    actual = md5(args.output)
-    print(f"md5 {actual}", flush=True)
-    if actual.lower() != args.md5.lower():
-        raise RuntimeError(f"MD5 mismatch: expected {args.md5}, got {actual}")
+    if args.md5:
+        actual_md5 = file_hash(args.output, "md5")
+        print(f"md5 {actual_md5}", flush=True)
+        if actual_md5.lower() != args.md5.lower():
+            raise RuntimeError(
+                f"MD5 mismatch: expected {args.md5}, got {actual_md5}"
+            )
+    if args.sha256:
+        actual_sha256 = file_hash(args.output, "sha256")
+        print(f"sha256 {actual_sha256}", flush=True)
+        if actual_sha256.lower() != args.sha256.lower():
+            raise RuntimeError(
+                "SHA256 mismatch: "
+                f"expected {args.sha256}, got {actual_sha256}"
+            )
+    if not args.md5 and not args.sha256:
+        print(f"size {args.output.stat().st_size} bytes", flush=True)
     for _, _, _, path in chunks:
         path.unlink(missing_ok=True)
     print(f"saved {args.output}", flush=True)

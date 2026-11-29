@@ -3,7 +3,13 @@
   "source_model": "Nu=0.01 seed 7 checkpoint",
   "training_data": {
     "nu0.01": "official train first 8000 samples",
-    "nu0.1": "official train samples 1000:3000"
+    "nu0.1_initial": "official train samples 1000:3000",
+    "nu0.1_full": "official train samples 1000:9000"
+  },
+  "official_partitions": {
+    "train": "1000:9000",
+    "dev": "9000:10000",
+    "test": "0:1000"
   },
   "selection": "dev average L2 over Nu=0.01 and Nu=0.1; test not used",
   "parameter_count": 498747,
@@ -23,10 +29,41 @@
     "nu0.1_test_l2": 0.003303967634565197,
     "parameters": 502997
   },
+  "matched_fno_nu0.1_full": {
+    "train_samples": 8000,
+    "steps": 24000,
+    "nu0.1_train_l2": 0.0028188429772853852,
+    "nu0.1_dev_l2": 0.002818256019963883,
+    "nu0.1_test_l2": 0.002953589428216219,
+    "parameters": 502997,
+    "training_seconds": 173.58841609954834
+  },
+  "conditional_no_distillation_full": {
+    "train_samples": 8000,
+    "steps": 6000,
+    "effective_batch_size": 64,
+    "gradient_accumulation": 16,
+    "nu0.01_test_l2": 0.026298552751541138,
+    "nu0.1_test_l2": 0.03821208328008652,
+    "test_score": 0.03225531801581383,
+    "best_dev_score": 0.030561276711523533,
+    "best_step": 6000,
+    "parameters": 498747,
+    "training_seconds": 5161.013487577438
+  },
   "conditional_distilled_0.2": {
     "steps": 4000,
     "nu0.01_test_l2": 0.026216182857751846,
     "nu0.1_test_l2": 0.04742284119129181
   },
-  "conclusion": "Viscosity conditioning improves the zero-shot transfer, but a matched FNO trained on the same Nu=0.1 split reaches test L2 0.0033 versus 0.0388 for conditioned PG. PG remains substantially worse on fair cross-viscosity training, and the joint model also trades away original Nu=0.01 accuracy."
+  "rejected_spectral_viscosity_control": {
+    "steps": 1000,
+    "parameters": 499035,
+    "best_dev_score": 0.04977873153984547,
+    "nu0.01_test_l2": 0.03621828928589821,
+    "nu0.1_test_l2": 0.07116680592298508,
+    "score_at_step_1000_without_spectral_control": 0.04345906712114811,
+    "conclusion": "The spectral diffusion modulation worsened dev selection at the same step and was removed from the main architecture."
+  },
+  "conclusion": "Viscosity conditioning improves zero-shot transfer. Expanding the official Nu=0.1 training split from 2000 to 8000 samples only moves conditioned PG from 0.038765 to 0.038212 test L2, while a parameter-matched FNO trained on the same 8000/1000/1000 split reaches 0.002954. The full-data result confirms that the current latent rollout, not the training-set size, is the main cross-viscosity bottleneck."
 }
