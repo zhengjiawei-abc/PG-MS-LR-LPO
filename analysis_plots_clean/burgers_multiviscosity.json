@@ -17,10 +17,16 @@
     "nu0.01_test_l2": 0.026375940069556236,
     "nu0.1_test_l2": 0.038765471428632736
   },
+  "matched_fno_nu0.1": {
+    "train_samples": 2000,
+    "steps": 24000,
+    "nu0.1_test_l2": 0.003303967634565197,
+    "parameters": 502997
+  },
   "conditional_distilled_0.2": {
     "steps": 4000,
     "nu0.01_test_l2": 0.026216182857751846,
     "nu0.1_test_l2": 0.04742284119129181
   },
-  "conclusion": "Viscosity conditioning dramatically improves unseen-viscosity accuracy, but the joint model still trades away some original Nu=0.01 accuracy and is not a lossless multi-viscosity replacement."
+  "conclusion": "Viscosity conditioning improves the zero-shot transfer, but a matched FNO trained on the same Nu=0.1 split reaches test L2 0.0033 versus 0.0388 for conditioned PG. PG remains substantially worse on fair cross-viscosity training, and the joint model also trades away original Nu=0.01 accuracy."
 }

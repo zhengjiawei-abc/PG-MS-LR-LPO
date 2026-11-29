@@ -600,6 +600,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `datasets/download_parallel.py` | 大文件 HTTP Range 分片续传与 MD5 校验 |
 | `datasets/http_hdf5.py` | 通过 curl range 直接读取远程 HDF5 |
 | `datasets/fetch_burgers_external.py` | 只取官方外部 Burgers test 样本 |
+| `datasets/npz_fields_to_parquet.py` | 将外部 NPZ 场转换为公平 FNO 训练格式 |
 | `datasets/pdebench_advection_sources.json` | 官方八个 advection 文件 URL 与 MD5 |
 | `code/coord_attention_operator_2d.py` | 二维潜空间谱 PDE、多尺度编码和分解式时空解码 |
 | `code/train_operator_2d.py` | PG/FNO/DeepONet 二维统一训练、相对时刻损失和早停 |
@@ -630,7 +631,8 @@ python code/run_pg_advection_output_refiner_queue.py \
 - 1000 样本 paired bootstrap 与 Holm 校正支持四个总体差异，但不能替代内部区审计。
 - Burgers 原模型零样本迁移到官方 `Nu=0.1` 时 L2 约 `0.39`。加入 192 参数
   粘度条件并联合微调后可降到 `0.0388`，但 `Nu=0.01` 从 `0.0198` 退到 `0.0264`；
-  目前是多粘度可用，但不是无损替代。
+  同数据正式训练的 FNO 达到 `0.0033`，因此 PG 在公平跨粘度训练下仍显著落后，
+  不能声明接近最优 FNO。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

@@ -64,6 +64,22 @@ code\.venv\Scripts\python.exe code\evaluate_burgers_external_viscosity.py
 code\.venv\Scripts\python.exe code\evaluate_advection_refiner_generalization.py
 ```
 
+Fair trained-FNO baseline for `Nu=0.1`:
+
+```powershell
+code\.venv\Scripts\python.exe datasets\npz_fields_to_parquet.py `
+  --input-dir datasets\external\burgers_nu0.1 `
+  --output-dir datasets\external\burgers_nu0.1_parquet `
+  --prefix burgers_nu0.1 --parameters Burgers_Sols_Nu0.1
+
+code\.venv\Scripts\python.exe code\baselines_1d_burgers.py `
+  --model fno --data-dir datasets\external\burgers_nu0.1_parquet `
+  --dataset-prefix burgers_nu0.1 --train-samples 2000 `
+  --dev-samples 1000 --test-samples 1000 `
+  --steps 24000 --batch-size 64 --width 104 --modes 10 --layers 4 `
+  --seed 7 --output-dir experiments\burgers_multiviscosity\fno_nu0.1_s7_24k
+```
+
 ## Selection Rules
 
 - Checkpoints are selected on `dev`, never on `test`.

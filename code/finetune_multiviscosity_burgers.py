@@ -84,6 +84,11 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--distill-weight", type=float, default=1.0)
     parser.add_argument(
+        "--train-scope",
+        choices=("all", "decoder"),
+        default="all",
+    )
+    parser.add_argument(
         "--output-dir",
         type=Path,
         default=(
@@ -113,6 +118,10 @@ def main() -> None:
     config = OperatorConfig(**operator)
     model = CoordAttentionOperator(config).to(device)
     model.load_state_dict(checkpoint["state_dict"], strict=False)
+    if args.train_scope == "decoder":
+        for module in (model.context, model.dynamics):
+            for parameter in module.parameters():
+                parameter.requires_grad = False
     teacher = CoordAttentionOperator(config).to(device).eval()
     teacher.load_state_dict(checkpoint["state_dict"], strict=False)
     for parameter in teacher.parameters():
@@ -127,8 +136,11 @@ def main() -> None:
     test_001 = load_split(DATA_001 / "burgers_nu0.01_test.parquet", 1000).to(device)
     test_01 = load_npz(DATA_01 / "test.npz", 1000).to(device)
 
+    trainable_parameters = [
+        parameter for parameter in model.parameters() if parameter.requires_grad
+    ]
     optimizer = torch.optim.AdamW(
-        model.parameters(),
+        trainable_parameters,
         lr=args.lr,
         weight_decay=1.0e-4,
     )
@@ -204,6 +216,9 @@ def main() -> None:
     result = {
         "source_checkpoint": str(args.source_checkpoint),
         "parameter_count": count_parameters(model),
+        "trainable_parameters": sum(
+            parameter.numel() for parameter in trainable_parameters
+        ),
         "best_step": best_step,
         "best_dev_score": best_score,
         "test": test_metrics,
@@ -213,6 +228,7 @@ def main() -> None:
             "lr": args.lr,
             "seed": args.seed,
             "distill_weight": args.distill_weight,
+            "train_scope": args.train_scope,
         },
         "training_seconds": time.time() - started,
         "history": history,
