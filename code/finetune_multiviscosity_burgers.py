@@ -108,6 +108,13 @@ def evaluate(
     }
 
 
+def selection_score(metrics: dict, objective: str) -> float:
+    if objective == "mean":
+        return metrics["score"]
+    key = "nu0.01_l2" if objective == "nu001" else "nu0.1_l2"
+    return metrics[key]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-checkpoint", type=Path, default=DEFAULT_SOURCE)
@@ -118,6 +125,17 @@ def main() -> None:
     parser.add_argument("--eval-every", type=int, default=250)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--distill-weight", type=float, default=1.0)
+    parser.add_argument(
+        "--viscosity-film-conditioning",
+        action="store_true",
+    )
+    parser.add_argument("--nu001-weight", type=float, default=0.5)
+    parser.add_argument("--nu01-weight", type=float, default=0.5)
+    parser.add_argument(
+        "--selection",
+        choices=("mean", "nu001", "nu01"),
+        default="mean",
+    )
     parser.add_argument(
         "--nu01-data-dir",
         type=Path,
@@ -148,6 +166,9 @@ def main() -> None:
     micro_batch_size = args.batch_size // args.grad_accum
     if micro_batch_size % 2 != 0:
         raise ValueError("micro batch size must be even")
+    task_weight_sum = args.nu001_weight + args.nu01_weight
+    if task_weight_sum <= 0:
+        raise ValueError("at least one task weight must be positive")
     set_seed(args.seed)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -164,6 +185,9 @@ def main() -> None:
         if key in valid
     }
     operator["viscosity_conditioning"] = True
+    operator["viscosity_film_conditioning"] = (
+        args.viscosity_film_conditioning
+    )
     config = OperatorConfig(**operator)
     model = CoordAttentionOperator(config).to(device)
     model.load_state_dict(checkpoint["state_dict"], strict=False)
@@ -172,7 +196,7 @@ def main() -> None:
             for parameter in module.parameters():
                 parameter.requires_grad = False
     teacher = None
-    if args.distill_weight > 0:
+    if args.distill_weight > 0 and args.nu001_weight > 0:
         teacher = CoordAttentionOperator(config).to(device).eval()
         teacher.load_state_dict(checkpoint["state_dict"], strict=False)
         for parameter in teacher.parameters():
@@ -297,7 +321,10 @@ def main() -> None:
             else:
                 teacher_001 = None
                 distillation = prediction.new_zeros(())
-            data_loss = 0.5 * (data_001 + data_01)
+            data_loss = (
+                args.nu001_weight * data_001
+                + args.nu01_weight * data_01
+            ) / task_weight_sum
             loss = data_loss + args.distill_weight * distillation
             loss_sum += float(loss.detach())
             data_001_sum += float(data_001.detach())
@@ -326,10 +353,14 @@ def main() -> None:
                 "distillation": distillation_sum / args.grad_accum,
                 **metrics,
             }
+            point["selection_score"] = selection_score(
+                metrics,
+                args.selection,
+            )
             history.append(point)
             print(point, flush=True)
-            if metrics["score"] < best_score:
-                best_score = metrics["score"]
+            if point["selection_score"] < best_score:
+                best_score = point["selection_score"]
                 best_step = step + 1
                 best_state = copy.deepcopy(model.state_dict())
             torch.save(
@@ -371,6 +402,12 @@ def main() -> None:
             "lr": args.lr,
             "seed": args.seed,
             "distill_weight": args.distill_weight,
+            "viscosity_film_conditioning": (
+                args.viscosity_film_conditioning
+            ),
+            "nu001_weight": args.nu001_weight,
+            "nu01_weight": args.nu01_weight,
+            "selection": args.selection,
             "train_scope": args.train_scope,
             "nu01_data_dir": str(args.nu01_data_dir),
             "nu01_train_samples": args.nu01_train_samples,

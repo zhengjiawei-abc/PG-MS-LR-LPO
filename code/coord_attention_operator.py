@@ -66,6 +66,7 @@ class OperatorConfig:
     grid_output_physics_refiner_hidden: int = 0
     grid_output_physics_refiner_kernel: int = 5
     viscosity_conditioning: bool = False
+    viscosity_film_conditioning: bool = False
 
 
 class CoordinateEmbedding(nn.Module):
@@ -407,6 +408,14 @@ class LatentPseudoSpectralPDE(nn.Module):
         self.log_diffusion = nn.Parameter(
             torch.full((c,), math.log(math.expm1(0.01)))
         )
+        self.viscosity_film = (
+            nn.Linear(2, 2 * c)
+            if cfg.viscosity_film_conditioning
+            else None
+        )
+        if self.viscosity_film is not None:
+            nn.init.zeros_(self.viscosity_film.weight)
+            nn.init.zeros_(self.viscosity_film.bias)
         frequencies = 2.0 * math.pi * torch.fft.rfftfreq(length)
         self.register_buffer("frequencies", frequencies)
         mode_mask = torch.zeros(length // 2 + 1)
@@ -427,20 +436,55 @@ class LatentPseudoSpectralPDE(nn.Module):
             dim=-1,
         )
 
-    def _nonlinear(self, state: torch.Tensor) -> torch.Tensor:
+    def _condition(
+        self,
+        state: torch.Tensor,
+        viscosity: torch.Tensor | None,
+    ) -> torch.Tensor:
+        if self.viscosity_film is None:
+            return state
+        if viscosity is None:
+            viscosity = torch.full(
+                (state.size(0),),
+                NU,
+                device=state.device,
+                dtype=state.dtype,
+            )
+        log_ratio = torch.log(viscosity / NU).unsqueeze(-1)
+        film = self.viscosity_film(
+            torch.cat([log_ratio, log_ratio.square()], dim=-1)
+        )
+        scale, shift = film.chunk(2, dim=-1)
+        return state * (1.0 + scale[..., None]) + shift[..., None]
+
+    def _nonlinear(
+        self,
+        state: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        state = self._condition(state, viscosity)
         update = 0.1 * torch.tanh(self.nonlinear(state)) + self.reaction(state)
         for block in self.blocks:
             update = update + block(state)
         return update
 
-    def _step(self, state: torch.Tensor, dt: float) -> torch.Tensor:
+    def _step(
+        self,
+        state: torch.Tensor,
+        dt: float,
+        viscosity: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         linear = self._linear_step(state, dt)
-        nonlinear = self._nonlinear(state)
+        nonlinear = self._nonlinear(state, viscosity)
         state = linear + dt * nonlinear
         spectrum = torch.fft.rfft(state, dim=-1) * self.mask
         return torch.fft.irfft(spectrum, n=self.length, dim=-1)
 
-    def rollout(self, u0: torch.Tensor) -> torch.Tensor:
+    def rollout(
+        self,
+        u0: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         """返回 [B, C, L, K] 的整条潜空间轨迹。"""
         state = self.encoder(u0)
         states = [state]
@@ -448,7 +492,7 @@ class LatentPseudoSpectralPDE(nn.Module):
         step_dt = dt / self.substeps
         for _ in range(1, self.rollout_steps):
             for _ in range(self.substeps):
-                state = self._step(state, step_dt)
+                state = self._step(state, step_dt, viscosity)
             states.append(state)
         return torch.stack(states, dim=-1)
 
@@ -647,15 +691,27 @@ class CoordAttentionOperator(nn.Module):
             nn.init.zeros_(final.weight)
             nn.init.zeros_(final.bias)
 
-    def encode(self, u0: torch.Tensor):
+    def encode(
+        self,
+        u0: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ):
         return self.context(u0), (
-            self.dynamics.rollout(u0) if self.dynamics is not None else None
+            self.dynamics.rollout(u0, viscosity)
+            if self.dynamics is not None
+            else None
         )
 
-    def encode_with_skips(self, u0: torch.Tensor):
+    def encode_with_skips(
+        self,
+        u0: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ):
         context, skip_features = self.context.forward_with_features(u0)
         return context, (
-            self.dynamics.rollout(u0) if self.dynamics is not None else None
+            self.dynamics.rollout(u0, viscosity)
+            if self.dynamics is not None
+            else None
         ), skip_features
 
     def decode(
@@ -690,7 +746,10 @@ class CoordAttentionOperator(nn.Module):
     ) -> torch.Tensor:
         if self.grid_decoder is None:
             raise ValueError("grid decoder is not enabled")
-        context, trajectory, skip_features = self.encode_with_skips(u0)
+        context, trajectory, skip_features = self.encode_with_skips(
+            u0,
+            viscosity,
+        )
         if self.viscosity_embedding is not None:
             if viscosity is None:
                 viscosity = torch.full(

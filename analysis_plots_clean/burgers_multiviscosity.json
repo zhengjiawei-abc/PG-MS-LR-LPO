@@ -13,6 +13,7 @@
   },
   "selection": "dev average L2 over Nu=0.01 and Nu=0.1; test not used",
   "parameter_count": 498747,
+  "conditional_latent_film_parameter_count": 499323,
   "viscosity_embedding_parameters": 192,
   "zero_shot": {
     "nu0.1_l2_pg": 0.38975927233695984,
@@ -51,6 +52,19 @@
     "parameters": 498747,
     "training_seconds": 5161.013487577438
   },
+  "conditional_latent_film_full": {
+    "train_samples": 8000,
+    "steps": 6000,
+    "effective_batch_size": 64,
+    "gradient_accumulation": 4,
+    "nu0.01_test_l2": 0.023019617423415184,
+    "nu0.1_test_l2": 0.02391868084669113,
+    "test_score": 0.023469149135053158,
+    "best_dev_score": 0.022816170938313007,
+    "best_step": 5000,
+    "parameters": 499323,
+    "training_seconds": 2505.3153860569
+  },
   "conditional_distilled_0.2": {
     "steps": 4000,
     "nu0.01_test_l2": 0.026216182857751846,
@@ -65,5 +79,25 @@
     "score_at_step_1000_without_spectral_control": 0.04345906712114811,
     "conclusion": "The spectral diffusion modulation worsened dev selection at the same step and was removed from the main architecture."
   },
-  "conclusion": "Viscosity conditioning improves zero-shot transfer. Expanding the official Nu=0.1 training split from 2000 to 8000 samples only moves conditioned PG from 0.038765 to 0.038212 test L2, while a parameter-matched FNO trained on the same 8000/1000/1000 split reaches 0.002954. The full-data result confirms that the current latent rollout, not the training-set size, is the main cross-viscosity bottleneck."
+  "rejected_viscosity_diffusion_gate": {
+    "steps": 1000,
+    "parameters": 498748,
+    "best_dev_score": 0.04885043762624264,
+    "nu0.1_test_l2": 0.06975492835044861,
+    "matched_baseline_dev_score": 0.04885130748152733,
+    "conclusion": "A scalar physical diffusion gate did not improve the matched 1K baseline and was withdrawn."
+  },
+  "one_k_latent_film": {
+    "steps": 1000,
+    "nu0.1_test_l2": 0.0597105510532856,
+    "best_dev_score": 0.043698206543922424,
+    "matched_baseline_nu0.1_test_l2": 0.06975505501031876
+  },
+  "nu01_only_control": {
+    "steps": 1000,
+    "parameters": 498747,
+    "nu0.1_test_l2": 0.03118484653532505,
+    "best_dev_score": 0.02934863604605198
+  },
+  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized 576-parameter latent FiLM conditioner reduces both test viscosities, reaching 0.023020 on Nu=0.01 and 0.023919 on Nu=0.1. This is a 37.4% reduction on Nu=0.1 versus the 0.038212 conditioned baseline, but the matched FNO remains at 0.002954, about 8.1 times lower. Single-viscosity PG specialization also improves over the joint baseline, confirming that shared latent dynamics limit multi-viscosity performance."
 }

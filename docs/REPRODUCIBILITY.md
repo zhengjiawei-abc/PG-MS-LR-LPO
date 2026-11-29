@@ -130,6 +130,24 @@ size 64 while other applications occupied the 8 GB GPU. On an idle GPU,
 `--grad-accum 1` uses the same optimizer-step budget directly. Every 250-step
 evaluation writes `training_state.pt`; pass `--resume` to continue from it.
 
+The retained latent-conditioning model adds a zero-initialized 576-parameter
+FiLM branch before each latent PDE nonlinear update:
+
+```powershell
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --steps 6000 --batch-size 64 --grad-accum 4 `
+  --lr 0.0001 --eval-every 250 --seed 7 `
+  --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning `
+  --nu001-weight 0.5 --nu01-weight 0.5 --selection mean `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_latent_film
+```
+
+For the single-viscosity attribution control, set `--nu001-weight 0`,
+`--nu01-weight 1`, and `--selection nu01`.
+
 ## Selection Rules
 
 - Checkpoints are selected on `dev`, never on `test`.
