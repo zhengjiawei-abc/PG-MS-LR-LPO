@@ -522,6 +522,21 @@ dev 选择分数为 `0.049779`，无该分支为 `0.043459`；测试也没有改
 `0.002954`，FiLM 后 PG 仍落后约 8.1 倍。因此 FiLM 是新条件化模型的有效增量，
 但还不足以解决潜空间容量与解码映射的结构差距。
 
+为了区分“统一模型对专用模型”的范围差异，进一步训练一个输入粘度条件化的 FNO。
+它与 FiLM-PG 使用相同的 8000/1000/1000 数据、batch size 64 和 dev 选择，参数
+`503309`，比 PG 多约 0.8%。6K 步时 FNO 明显欠训练，平均 test L2 为 `0.039167`；
+但使用 FNO 已建立的 24K 调度后，平均 test L2 降到 `0.018310`：
+
+| 统一条件化模型 | Nu=0.01 test L2 | Nu=0.1 test L2 | 平均 | 参数 |
+|---|---:|---:|---:|---:|
+| FiLM-PG，6K 步 | **0.023020** | 0.023919 | 0.023469 | 499,323 |
+| Conditional FNO，24K 步 | 0.029818 | **0.006801** | **0.018310** | 503,309 |
+
+因此统一条件下，PG 在较低粘度任务上更强，FNO 在高粘度任务和平均指标上更强。
+24K Conditional FNO 的训练时间约 `1259.5 s`，并不比 FiLM-PG 的完整训练成本高。
+这一结果也说明单看 `Nu=0.1` 会把条件化 FNO 的 `Nu=0.01` 欠拟合隐藏掉，必须分项
+报告统一模型结果。
+
 Diffusion-sorption 参数和 Freundlich residual 已恢复，但当前 PG residual `0.999855` 高于观测数据 `0.531420`，未通过物理约束。二维 diffusion-reaction 的正确 residual 为真值 `0.009507`、PG `0.034724`、FNO `0.136032`。NS 压力消去后的动量散度缺陷为真值 `1.305054`、PG `1.136847`、FNO `1.095111`，由于观测数据本身不接近零，只作为诊断。
 
 ## 6. 参数反演与可辨识性
@@ -635,6 +650,7 @@ PINO 对比的正确表述是：Burgers 导数感知修正器总体 Test L2/PDE 
 | `code/coord_attention_operator.py` | PG-MS-LR-LPO、残差融合、场值与导数物理修正器 |
 | `code/train_coord_attention.py` | 主训练、PDE residual 课程、里程碑保存和 checkpoint 恢复 |
 | `code/baselines_1d_burgers.py` | FNO/PINO/DeepONet |
+| `code/conditional_fno_burgers.py` | 双粘度统一条件化 FNO |
 | `code/run_cross_pde_matrix.py` | 跨 PDE 训练矩阵 |
 | `code/run_residual_seed_queue.py` | β=2、4、7 最终残差阶段 seed 队列 |
 | `code/run_advection_beta_queue.py` | β=0.1、0.4 固定平移与匹配基线队列 |
@@ -670,7 +686,7 @@ experiments/preserved_checkpoints_20261123/
 
 ## 11. 结论
 
-当前 PG-MS-LR-LPO 已经形成一套可复现的一维参数化 PDE 神经算子框架。其优势集中在已知物理先验与神经残差结合的部分，而不是对所有 PDE 的统一求解能力。官方 advection 八个 β 已全部补齐；残差分支最终阶段的三 seed 结果确认 β=2、4 的优势稳定存在，而 β=7 仍落后 FNO。Advection β=1 输出修正器以 `0.005789 / 0.102403` 在总体、边界、内部和高阶 residual 上均低于 PINO。Burgers 的总体 Test L2/residual 为 `0.022853 / 0.244626`，低于 PINO 的 `0.024261 / 0.253304`，但 interior 和四阶 residual 仍落后；Burgers 模型也不能零样本迁移到其他粘度。完整 8000 样本公平训练后，潜空间 FiLM 把条件化 PG 的 `Nu=0.1` Test L2 从 `0.038212` 降到 `0.023919`，但参数匹配 FNO 仍为 `0.002954`。把残差约束前移到主训练阶段的首轮实验未能优于输出端修正，说明当前数据-only 预训练加轻量物理后处理仍是更合适的两阶段方案。
+当前 PG-MS-LR-LPO 已经形成一套可复现的一维参数化 PDE 神经算子框架。其优势集中在已知物理先验与神经残差结合的部分，而不是对所有 PDE 的统一求解能力。官方 advection 八个 β 已全部补齐；残差分支最终阶段的三 seed 结果确认 β=2、4 的优势稳定存在，而 β=7 仍落后 FNO。Advection β=1 输出修正器以 `0.005789 / 0.102403` 在总体、边界、内部和高阶 residual 上均低于 PINO。Burgers 的总体 Test L2/residual 为 `0.022853 / 0.244626`，低于 PINO 的 `0.024261 / 0.253304`，但 interior 和四阶 residual 仍落后；Burgers 模型也不能零样本迁移到其他粘度。完整 8000 样本公平训练后，潜空间 FiLM 把条件化 PG 的 `Nu=0.1` Test L2 从 `0.038212` 降到 `0.023919`，但单粘度专用 FNO 仍为 `0.002954`。统一条件化 FNO 的 24K 对照为平均 `0.018310`，优于 FiLM-PG 的 `0.023469`；PG 在 `Nu=0.01` 更强，FNO 在 `Nu=0.1` 更强。把残差约束前移到主训练阶段的首轮实验未能优于输出端修正，说明当前数据-only 预训练加轻量物理后处理仍是更合适的两阶段方案。
 
 最稳妥的论文定位是：
 

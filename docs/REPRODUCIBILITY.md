@@ -148,6 +148,21 @@ code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
 For the single-viscosity attribution control, set `--nu001-weight 0`,
 `--nu01-weight 1`, and `--selection nu01`.
 
+The unified conditional FNO baseline uses the same two-viscosity data and
+parameter budget, with a zero-initialized viscosity embedding after the lifting
+layer:
+
+```powershell
+code\.venv\Scripts\python.exe code\conditional_fno_burgers.py `
+  --steps 24000 --batch-size 64 --grad-accum 4 `
+  --lr 0.001 --warmup 200 --eval-every 500 `
+  --modes 10 --width 104 --layers 4 --seed 7 `
+  --output-dir experiments\burgers_multiviscosity\conditional_fno_s7_24k
+```
+
+The same command with `--steps 6000 --eval-every 250` is the matched-short
+control; it demonstrates that the conditional FNO is still undertrained at 6K.
+
 ## Selection Rules
 
 - Checkpoints are selected on `dev`, never on `test`.
