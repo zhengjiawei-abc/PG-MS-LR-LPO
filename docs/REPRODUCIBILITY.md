@@ -148,6 +148,28 @@ code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
 For the single-viscosity attribution control, set `--nu001-weight 0`,
 `--nu01-weight 1`, and `--selection nu01`.
 
+The retained seed-7 FiLM model is refined without changing parameters:
+
+```powershell
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_1k_latent_film\model.pt `
+  --steps 2000 --batch-size 64 --grad-accum 4 --lr 0.00002 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --nu001-weight 0.5 --nu01-weight 0.5 `
+  --selection mean --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_film_ft2k_lr2e5
+
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_film_ft2k_lr2e5\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.000005 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --nu001-weight 0.5 --nu01-weight 0.5 `
+  --selection mean --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_film_ft1k_lr5e6
+```
+
 The unified conditional FNO baseline uses the same two-viscosity data and
 parameter budget, with a zero-initialized viscosity embedding after the lifting
 layer:
@@ -162,6 +184,8 @@ code\.venv\Scripts\python.exe code\conditional_fno_burgers.py `
 
 The same command with `--steps 6000 --eval-every 250` is the matched-short
 control; it demonstrates that the conditional FNO is still undertrained at 6K.
+Repeat the 24K command with `--seed 11` and `--seed 23` for the reported
+three-seed summary.
 
 ## Selection Rules
 

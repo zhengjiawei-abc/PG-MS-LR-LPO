@@ -90,6 +90,26 @@
     "parameters": 503309,
     "training_seconds": 1259.5067551136017
   },
+  "conditional_fno_24k_seeds_7_11_23": {
+    "nu0.01_test_l2_mean": 0.029775064982191663,
+    "nu0.01_test_l2_std": 0.00010147769520241597,
+    "nu0.1_test_l2_mean": 0.006990541524245015,
+    "nu0.1_test_l2_std": 0.0003899568652555947,
+    "test_score_mean": 0.01838280325321831,
+    "test_score_std": 0.0002328494039254389,
+    "seeds": [7, 11, 23]
+  },
+  "conditional_latent_film_finetuned": {
+    "base_steps": 6000,
+    "finetune_steps": 3000,
+    "finetune_schedule": "2000 steps at 2e-5, then 1000 steps at 5e-6",
+    "nu0.01_test_l2": 0.02247573807835579,
+    "nu0.1_test_l2": 0.022189689800143242,
+    "test_score": 0.022332713939249516,
+    "best_dev_score": 0.021744167432188988,
+    "parameters": 499323,
+    "seed": 7
+  },
   "conditional_distilled_0.2": {
     "steps": 4000,
     "nu0.01_test_l2": 0.026216182857751846,
@@ -124,5 +144,5 @@
     "nu0.1_test_l2": 0.03118484653532505,
     "best_dev_score": 0.02934863604605198
   },
-  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized 576-parameter latent FiLM conditioner reduces both test viscosities, reaching 0.023020 on Nu=0.01 and 0.023919 on Nu=0.1. Under the same 6K budget, FiLM-PG also beats a jointly conditioned FNO. However, the conditioned FNO needs its standard 24K schedule; it then reaches 0.029818 / 0.006801 and wins the unified average at 0.018310 versus 0.023469. PG remains better on Nu=0.01, while FNO is better on Nu=0.1 and compared with a single-viscosity specialized FNO the PG gap is still 8.1 times. The unified-model result therefore depends on the viscosity and cannot be summarized by one aggregate number."
+  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized 576-parameter latent FiLM conditioner plus low-learning-rate refinement reaches 0.022476 on Nu=0.01 and 0.022190 on Nu=0.1, averaging 0.022333. A jointly conditioned FNO with a close parameter budget is undertrained at 6K but reaches 0.029775 / 0.006991 and a unified mean of 0.018383 over seeds 7, 11, and 23. FNO wins the unified average by about 17.7%, PG retains a 24.5% advantage on Nu=0.01, and FNO has a 68.5% advantage on Nu=0.1. A single-viscosity specialized FNO remains 7.5 times better than FiLM-PG on Nu=0.1. The result is therefore viscosity-dependent and cannot be summarized by one aggregate number."
 }
