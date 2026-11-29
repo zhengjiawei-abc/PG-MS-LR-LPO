@@ -54,6 +54,7 @@ class OperatorConfig:
     grid_transport_learnable: bool = False
     grid_transport_refine: bool = False
     grid_transport_refine_hidden: int = 0
+    grid_enforce_initial_condition: bool = False
     grid_physics_refiner: bool = False
     grid_physics_refiner_hidden: int = 0
     grid_physics_refiner_kernel: int = 3
@@ -779,7 +780,10 @@ class CoordAttentionOperator(nn.Module):
             field = field + correction
         velocity = self.cfg.grid_transport_velocity
         if velocity == 0.0:
-            return self._apply_output_physics_refiner(field)
+            return self._apply_initial_condition(
+                self._apply_output_physics_refiner(field),
+                u0,
+            )
         source = u0.unsqueeze(-1).expand(-1, -1, NT)
         index0 = self.transport_x0.unsqueeze(0).expand(u0.size(0), -1, -1)
         index1 = self.transport_x1.unsqueeze(0).expand(u0.size(0), -1, -1)
@@ -796,9 +800,21 @@ class CoordAttentionOperator(nn.Module):
             residual = residual + self.transport_refiner(
                 residual.unsqueeze(1)
             ).squeeze(1)
-        return self._apply_output_physics_refiner(
-            transport + blend * residual
+        return self._apply_initial_condition(
+            self._apply_output_physics_refiner(
+                transport + blend * residual
+            ),
+            u0,
         )
+
+    def _apply_initial_condition(
+        self,
+        field: torch.Tensor,
+        u0: torch.Tensor,
+    ) -> torch.Tensor:
+        if not self.cfg.grid_enforce_initial_condition:
+            return field
+        return torch.cat([u0.unsqueeze(-1), field[:, :, 1:]], dim=-1)
 
     def _apply_output_physics_refiner(
         self,

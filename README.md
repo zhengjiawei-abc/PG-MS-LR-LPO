@@ -575,6 +575,9 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `code/train_coord_attention.py` | 主训练、PDE residual 课程、checkpoint 恢复和物理分支配置 |
 | `code/baselines_1d_burgers.py` | 参数匹配 FNO、PINO 与 DeepONet |
 | `code/conditional_fno_burgers.py` | 双粘度统一条件化 FNO 对照 |
+| `code/analyze_multiviscosity_errors.py` | 双粘度时间、空间与频谱误差分解 |
+| `code/sweep_grid_length.py` | 解码网格分辨率 dev 扫描 |
+| `code/sweep_rollout_steps.py` | LatentPDE rollout 步数 dev 扫描 |
 | `code/benchmark_1d_models.py` | 1D 参数、延迟、吞吐与显存基准 |
 | `code/run_cross_pde_matrix.py` | Burgers、advection、diffusion-sorption 四模型矩阵 |
 | `code/run_residual_seed_queue.py` | β=2、4、7 最终残差阶段 seed 队列 |
@@ -634,12 +637,13 @@ python code/run_pg_advection_output_refiner_queue.py \
   粘度条件并联合微调后可降到 `0.0388`；把官方 `Nu=0.1` train 从 2000 扩到
   完整 8000 后仅进一步降到 `0.0382`，但 `Nu=0.01` 仍从 `0.0198` 退到 `0.0263`。
   新增 576 参数潜空间 FiLM 后，`Nu=0.1` 进一步降到 `0.023919`，`Nu=0.01`
-  为 `0.023020`；再用两阶段低学习率精调后为 `Nu=0.01 0.022476`、
-  `Nu=0.1 0.022190`，平均 `0.022333`。同一划分上的单粘度专用 FNO 仍为
-  `0.002954`，因此 PG 落后约 7.5 倍，不能声明接近最优单粘度 FNO。
+  为 `0.023020`；再用两阶段低学习率精调和零参数初值硬约束后为
+  `Nu=0.01 0.022164`、`Nu=0.1 0.021519`，平均 `0.021842`。同一划分上的
+  单粘度专用 FNO 仍为 `0.002954`，因此 PG 落后约 7.3 倍，不能声明接近
+  最优单粘度 FNO。
   作为统一模型对照，一个 `503,309` 参数、同时条件化两个粘度的 FNO 在三 seed
   下为 `Nu=0.01 0.029775 ± 0.000101`、`Nu=0.1 0.006991 ± 0.000390`，
-  平均 `0.018383 ± 0.000233`，比 FiLM-PG 平均低约 17.7%。PG 在 `Nu=0.01`
+  平均 `0.018383 ± 0.000233`，比 FiLM-PG 平均低约 15.8%。PG 在 `Nu=0.01`
   更好，FNO 在 `Nu=0.1` 和统一平均上更好，不能只用一个总平均数概括两者优势。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。

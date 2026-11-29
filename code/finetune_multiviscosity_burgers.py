@@ -142,6 +142,12 @@ def main() -> None:
         default=DATA_01_FULL,
     )
     parser.add_argument("--nu01-train-samples", type=int, default=8000)
+    parser.add_argument("--grid-length", type=int)
+    parser.add_argument("--rollout-steps", type=int)
+    parser.add_argument(
+        "--enforce-initial-condition",
+        action="store_true",
+    )
     parser.add_argument(
         "--train-scope",
         choices=("all", "decoder"),
@@ -188,9 +194,22 @@ def main() -> None:
     operator["viscosity_film_conditioning"] = (
         args.viscosity_film_conditioning
     )
+    if args.grid_length is not None:
+        operator["grid_length"] = args.grid_length
+    if args.rollout_steps is not None:
+        operator["rollout_steps"] = args.rollout_steps
+    operator["grid_enforce_initial_condition"] = (
+        args.enforce_initial_condition
+    )
     config = OperatorConfig(**operator)
     model = CoordAttentionOperator(config).to(device)
-    model.load_state_dict(checkpoint["state_dict"], strict=False)
+    current = model.state_dict()
+    compatible = {
+        key: value
+        for key, value in checkpoint["state_dict"].items()
+        if key in current and current[key].shape == value.shape
+    }
+    model.load_state_dict(compatible, strict=False)
     if args.train_scope == "decoder":
         for module in (model.context, model.dynamics):
             for parameter in module.parameters():
@@ -198,7 +217,7 @@ def main() -> None:
     teacher = None
     if args.distill_weight > 0 and args.nu001_weight > 0:
         teacher = CoordAttentionOperator(config).to(device).eval()
-        teacher.load_state_dict(checkpoint["state_dict"], strict=False)
+        teacher.load_state_dict(compatible, strict=False)
         for parameter in teacher.parameters():
             parameter.requires_grad = False
 
@@ -411,6 +430,9 @@ def main() -> None:
             "train_scope": args.train_scope,
             "nu01_data_dir": str(args.nu01_data_dir),
             "nu01_train_samples": args.nu01_train_samples,
+            "grid_length": args.grid_length,
+            "rollout_steps": args.rollout_steps,
+            "enforce_initial_condition": args.enforce_initial_condition,
             "resumed": args.resume,
         },
         "training_seconds": elapsed_before + time.time() - started,

@@ -168,6 +168,16 @@ code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
   --selection mean --nu01-data-dir datasets\external\burgers_nu0.1_full `
   --nu01-train-samples 8000 `
   --output-dir experiments\burgers_multiviscosity\nu001_01_s7_film_ft1k_lr5e6
+
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_film_ft1k_lr5e6\model.pt `
+  --steps 500 --batch-size 64 --grad-accum 4 --lr 0.000005 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --enforce-initial-condition `
+  --nu001-weight 0.5 --nu01-weight 0.5 --selection mean `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_film_ic500
 ```
 
 The unified conditional FNO baseline uses the same two-viscosity data and
@@ -186,6 +196,18 @@ The same command with `--steps 6000 --eval-every 250` is the matched-short
 control; it demonstrates that the conditional FNO is still undertrained at 6K.
 Repeat the 24K command with `--seed 11` and `--seed 23` for the reported
 three-seed summary.
+
+Error and structural diagnostics:
+
+```powershell
+code\.venv\Scripts\python.exe code\analyze_multiviscosity_errors.py
+code\.venv\Scripts\python.exe code\sweep_grid_length.py
+code\.venv\Scripts\python.exe code\sweep_rollout_steps.py
+```
+
+The decoder sweep checks unchanged weights; the 128-grid and 17-step adapted
+controls are trained through `finetune_multiviscosity_burgers.py` with
+`--grid-length` and `--rollout-steps`, respectively.
 
 ## Selection Rules
 
@@ -212,6 +234,9 @@ three-seed summary.
 - `analysis_plots_clean/paired_statistics.json`
 - `analysis_plots_clean/burgers_external_nu0.1.json`
 - `analysis_plots_clean/burgers_multiviscosity.json`
+- `analysis_plots_clean/multiviscosity_error_diagnostic.json`
+- `analysis_plots_clean/burgers_grid_length_sweep.json`
+- `analysis_plots_clean/burgers_rollout_steps_sweep.json`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

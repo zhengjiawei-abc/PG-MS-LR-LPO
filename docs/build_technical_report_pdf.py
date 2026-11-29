@@ -107,6 +107,12 @@ FIGURES = {
             "图 11. PG-MS-LR-LPO 与参数匹配 PINO 的数据精度和 PDE 残差对比。",
         )
     ],
+    "### 5.12 跨粘度误差诊断": [
+        (
+            ROOT / "analysis_plots_clean" / "multiviscosity_error_diagnostic.png",
+            "图 12. 两个 Burgers 粘度下 PG 与 Conditional FNO 的时间及空间频谱误差。",
+        )
+    ],
 }
 
 
@@ -469,7 +475,7 @@ def cover_story(styles: dict[str, ParagraphStyle]) -> list:
         ["参数网格", "beta = 0.1, 0.2, 0.4, 0.7, 1.0, 2.0, 4.0, 7.0"],
         ["标准参数预算", "501,435"],
         ["参数匹配 FNO", "503,165"],
-        ["版本日期", "2026-11-29"],
+        ["版本日期", "2026-11-30"],
     ]
     table = Table(
         [

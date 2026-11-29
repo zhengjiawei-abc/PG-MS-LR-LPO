@@ -1,0 +1,54 @@
+{
+  "checkpoint": "D:\\郑炜锋\\MovedFromC\\Desktop\\pinn_hybrid_demo_20261001\\experiments\\burgers_multiviscosity\\nu001_01_s7_film_ic500\\model.pt",
+  "samples_per_viscosity": 1000,
+  "selection": "mean dev L2 over both viscosities",
+  "best_dev": {
+    "rollout_steps": 9,
+    "parameters": 499323,
+    "nu0.01": 0.022145966067910194,
+    "nu0.1": 0.020397070795297623,
+    "score": 0.02127151843160391
+  },
+  "test": {
+    "nu0.01": 0.02216455340385437,
+    "nu0.1": 0.02151934616267681,
+    "score": 0.02184194978326559
+  },
+  "dev_history": [
+    {
+      "rollout_steps": 9,
+      "parameters": 499323,
+      "nu0.01": 0.022145966067910194,
+      "nu0.1": 0.020397070795297623,
+      "score": 0.02127151843160391
+    },
+    {
+      "rollout_steps": 13,
+      "parameters": 499323,
+      "nu0.01": 0.12052047252655029,
+      "nu0.1": 0.05815054103732109,
+      "score": 0.08933550678193569
+    },
+    {
+      "rollout_steps": 17,
+      "parameters": 499323,
+      "nu0.01": 0.1512075513601303,
+      "nu0.1": 0.07595959305763245,
+      "score": 0.11358357220888138
+    },
+    {
+      "rollout_steps": 25,
+      "parameters": 499323,
+      "nu0.01": 0.16948288679122925,
+      "nu0.1": 0.08788184076547623,
+      "score": 0.12868236377835274
+    },
+    {
+      "rollout_steps": 33,
+      "parameters": 499323,
+      "nu0.01": 0.17690768837928772,
+      "nu0.1": 0.09319189935922623,
+      "score": 0.13504979386925697
+    }
+  ]
+}
