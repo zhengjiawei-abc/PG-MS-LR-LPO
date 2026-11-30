@@ -140,7 +140,15 @@
     "grid128_after_2k_adaptation_test": 0.022921145893633366,
     "rollout17_after_1k_adaptation_test": 0.029729080386459827,
     "initial_field_blend": "All positive decay blends worsened dev; tau=0 was best.",
-    "output_smoothing": "All low-pass blends worsened dev; the unsmoothed output was best."
+    "output_smoothing": "All low-pass blends worsened dev; the unsmoothed output was best.",
+    "rejected_lightweight_heads": {
+      "early_residual_80_parameters_test": 0.021824571304023266,
+      "temporal_film_560_parameters_test": 0.021821645088493824,
+      "output_residual_820_parameters_test": 0.021825804375112057,
+      "temporal_affine_pg_test": 0.021792756393551826,
+      "temporal_affine_fno_test": 0.018304152647033334,
+      "conclusion": "All were within 0.25% of the unmodified model and were rejected as noise-level post-processing or conditional-head gains."
+    }
   },
   "conditional_distilled_0.2": {
     "steps": 4000,
