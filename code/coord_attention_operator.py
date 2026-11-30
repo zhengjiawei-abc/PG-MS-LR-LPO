@@ -68,6 +68,7 @@ class OperatorConfig:
     grid_output_physics_refiner_kernel: int = 5
     viscosity_conditioning: bool = False
     viscosity_film_conditioning: bool = False
+    viscosity_spectral_gain: bool = False
 
 
 class CoordinateEmbedding(nn.Module):
@@ -176,7 +177,14 @@ class LatentPDEEncoder(nn.Module):
 class LatentSpectralMixer(nn.Module):
     """Low-rank complex mixing across latent channels and Fourier modes."""
 
-    def __init__(self, channels: int, modes: int, rank: int, length: int) -> None:
+    def __init__(
+        self,
+        channels: int,
+        modes: int,
+        rank: int,
+        length: int,
+        viscosity_conditioning: bool = False,
+    ) -> None:
         super().__init__()
         self.length = length
         self.modes = modes
@@ -189,10 +197,37 @@ class LatentSpectralMixer(nn.Module):
         self.weight_imag = nn.Parameter(
             torch.randn(self.rank, channels, modes) * 0.02
         )
+        self.viscosity_gain = (
+            nn.Linear(2, modes)
+            if viscosity_conditioning
+            else None
+        )
+        if self.viscosity_gain is not None:
+            nn.init.zeros_(self.viscosity_gain.weight)
+            nn.init.zeros_(self.viscosity_gain.bias)
 
-    def forward(self, state: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        state: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         spectrum = torch.fft.rfft(self.to_modes(state), dim=-1)
         spectrum = spectrum[..., : self.modes]
+        if self.viscosity_gain is not None:
+            if viscosity is None:
+                viscosity = torch.full(
+                    (state.size(0),),
+                    NU,
+                    device=state.device,
+                    dtype=state.dtype,
+                )
+            log_ratio = torch.log(viscosity / NU).unsqueeze(-1)
+            gain = 1.0 + torch.tanh(
+                self.viscosity_gain(
+                    torch.cat([log_ratio, log_ratio.square()], dim=-1)
+                )
+            )
+            spectrum = spectrum * gain[:, None, :]
         weight = torch.complex(self.weight_real, self.weight_imag)
         mixed = torch.einsum("brk,rck->bck", spectrum, weight)
         full = torch.zeros(
@@ -209,7 +244,14 @@ class LatentSpectralMixer(nn.Module):
 class LatentPDEBlock(nn.Module):
     """Residual local plus spectral update used inside the latent PDE RHS."""
 
-    def __init__(self, channels: int, modes: int, rank: int, length: int) -> None:
+    def __init__(
+        self,
+        channels: int,
+        modes: int,
+        rank: int,
+        length: int,
+        viscosity_conditioning: bool = False,
+    ) -> None:
         super().__init__()
         self.norm = nn.GroupNorm(1, channels)
         self.local = nn.Sequential(
@@ -221,13 +263,26 @@ class LatentPDEBlock(nn.Module):
                 channels, channels, 3, padding=1, padding_mode="circular"
             ),
         )
-        self.spectral = LatentSpectralMixer(channels, modes, rank, length)
+        self.spectral = LatentSpectralMixer(
+            channels,
+            modes,
+            rank,
+            length,
+            viscosity_conditioning,
+        )
         self.proj = nn.Conv1d(channels, channels, 1)
         nn.init.zeros_(self.proj.weight)
         nn.init.zeros_(self.proj.bias)
 
-    def forward(self, state: torch.Tensor) -> torch.Tensor:
-        update = F.silu(self.local(self.norm(state)) + self.spectral(state))
+    def forward(
+        self,
+        state: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        update = F.silu(
+            self.local(self.norm(state))
+            + self.spectral(state, viscosity)
+        )
         return self.proj(update)
 
 
@@ -402,7 +457,13 @@ class LatentPseudoSpectralPDE(nn.Module):
         nn.init.zeros_(self.reaction.weight)
         nn.init.zeros_(self.reaction.bias)
         self.blocks = nn.ModuleList(
-            LatentPDEBlock(c, self.modes, cfg.pde_rank, length)
+            LatentPDEBlock(
+                c,
+                self.modes,
+                cfg.pde_rank,
+                length,
+                cfg.viscosity_spectral_gain,
+            )
             for _ in range(max(0, cfg.pde_layers))
         )
         self.log_advection = nn.Parameter(torch.zeros(c))
@@ -466,7 +527,7 @@ class LatentPseudoSpectralPDE(nn.Module):
         state = self._condition(state, viscosity)
         update = 0.1 * torch.tanh(self.nonlinear(state)) + self.reaction(state)
         for block in self.blocks:
-            update = update + block(state)
+            update = update + block(state, viscosity)
         return update
 
     def _step(

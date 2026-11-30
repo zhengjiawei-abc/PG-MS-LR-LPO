@@ -122,20 +122,32 @@
     "parameters": 499323,
     "seed": 7
   },
+  "conditional_viscosity_spectral_gain": {
+    "base_model": "FiLM-PG with initial-condition constraint",
+    "additional_steps": 3000,
+    "learning_rate_schedule": "1000 at 1e-5, 1000 at 5e-6, 1000 at 2e-6",
+    "nu0.01_test_l2": 0.021939903497695923,
+    "nu0.1_test_l2": 0.020626110956072807,
+    "test_score": 0.021283007226884365,
+    "best_dev_score": 0.020738995634019375,
+    "parameters": 499419,
+    "spectral_gain_parameters": 96,
+    "seed": 7
+  },
   "structural_diagnostics": {
     "grid_length_dev": {
-      "64": 0.02127151843160391,
-      "96": 0.05917239747941494,
-      "128": 0.08313788287341595,
-      "192": 0.10526476800441742,
-      "256": 0.11509142443537712
+      "64": 0.020738893188536167,
+      "96": 0.0588817223906517,
+      "128": 0.08283796906471252,
+      "192": 0.10490324720740318,
+      "256": 0.11470117419958115
     },
     "rollout_steps_dev": {
-      "9": 0.02127151843160391,
-      "13": 0.08933550678193569,
-      "17": 0.11358357220888138,
-      "25": 0.12868236377835274,
-      "33": 0.13504979357831242
+      "9": 0.020738893188536167,
+      "13": 0.0892381090670824,
+      "17": 0.11351126432418823,
+      "25": 0.12859373912215233,
+      "33": 0.13495327904820442
     },
     "grid128_after_2k_adaptation_test": 0.022921145893633366,
     "rollout17_after_1k_adaptation_test": 0.029729080386459827,
@@ -184,5 +196,5 @@
     "nu0.1_test_l2": 0.03118484653532505,
     "best_dev_score": 0.02934863604605198
   },
-  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized 576-parameter latent FiLM conditioner, low-learning-rate refinement, and a zero-parameter initial-condition constraint reach 0.022164 on Nu=0.01 and 0.021519 on Nu=0.1, averaging 0.021842. A jointly conditioned FNO with a close parameter budget reaches a three-seed mean of 0.018383. FNO wins the unified average by about 15.8%, PG retains a 25.6% advantage on Nu=0.01, and FNO has a 67.5% advantage on Nu=0.1. A single-viscosity specialized FNO remains 7.3 times better than FiLM-PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient, while high-mode relative RMS is also much worse even though total L2 remains low-mode dominated. Larger decoder grids, more latent rollout steps, initial-field blending, and output smoothing all failed under dev selection."
+  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized latent FiLM conditioner, low-learning-rate refinement, and an initial-condition constraint reach a test mean of 0.021842. Adding 96 parameters of viscosity-conditioned spectral-mode gain inside the latent spectral mixer and adapting the full model reduces test L2 to 0.021940 on Nu=0.01 and 0.020626 on Nu=0.1, averaging 0.021283. The jointly conditioned FNO remains better on the unified average at 0.018383, while PG retains a 26.3% advantage on Nu=0.01 and FNO has a 66.1% advantage on Nu=0.1. A single-viscosity specialized FNO remains about 7.0 times better than spectral-gain PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient; larger decoder grids, more rollout steps, output residual heads, initial-field blending, and smoothing all failed under dev selection."
 }

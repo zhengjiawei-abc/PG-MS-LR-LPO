@@ -20,7 +20,7 @@ DEFAULT_CHECKPOINT = (
     ROOT
     / "experiments"
     / "burgers_multiviscosity"
-    / "nu001_01_s7_film_ic500"
+    / "nu001_01_s7_spectral_gain_ft2k"
     / "model.pt"
 )
 

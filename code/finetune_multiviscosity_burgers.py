@@ -145,12 +145,16 @@ def main() -> None:
     parser.add_argument("--grid-length", type=int)
     parser.add_argument("--rollout-steps", type=int)
     parser.add_argument(
+        "--viscosity-spectral-gain",
+        action="store_true",
+    )
+    parser.add_argument(
         "--enforce-initial-condition",
         action="store_true",
     )
     parser.add_argument(
         "--train-scope",
-        choices=("all", "decoder"),
+        choices=("all", "decoder", "spectral_gain"),
         default="all",
     )
     parser.add_argument("--resume", action="store_true")
@@ -194,6 +198,7 @@ def main() -> None:
     operator["viscosity_film_conditioning"] = (
         args.viscosity_film_conditioning
     )
+    operator["viscosity_spectral_gain"] = args.viscosity_spectral_gain
     if args.grid_length is not None:
         operator["grid_length"] = args.grid_length
     if args.rollout_steps is not None:
@@ -214,6 +219,13 @@ def main() -> None:
         for module in (model.context, model.dynamics):
             for parameter in module.parameters():
                 parameter.requires_grad = False
+    elif args.train_scope == "spectral_gain":
+        for parameter in model.parameters():
+            parameter.requires_grad = False
+        for block in model.dynamics.blocks:
+            if block.spectral.viscosity_gain is not None:
+                for parameter in block.spectral.viscosity_gain.parameters():
+                    parameter.requires_grad = True
     teacher = None
     if args.distill_weight > 0 and args.nu001_weight > 0:
         teacher = CoordAttentionOperator(config).to(device).eval()
@@ -432,6 +444,7 @@ def main() -> None:
             "nu01_train_samples": args.nu01_train_samples,
             "grid_length": args.grid_length,
             "rollout_steps": args.rollout_steps,
+            "viscosity_spectral_gain": args.viscosity_spectral_gain,
             "enforce_initial_condition": args.enforce_initial_condition,
             "resumed": args.resume,
         },

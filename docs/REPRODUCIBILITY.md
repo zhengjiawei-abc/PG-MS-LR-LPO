@@ -180,6 +180,45 @@ code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
   --output-dir experiments\burgers_multiviscosity\nu001_01_s7_film_ic500
 ```
 
+The retained viscosity-conditioned latent spectral gain starts from the
+initial-condition model. Train the new 96-parameter gain together with the full
+model for 1K steps, then refine twice:
+
+```powershell
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_film_ic500\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.00001 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --viscosity-spectral-gain `
+  --enforce-initial-condition `
+  --nu001-weight 0.5 --nu01-weight 0.5 --selection mean `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_spectral_gain_full1k
+
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_spectral_gain_full1k\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.000005 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --viscosity-spectral-gain `
+  --enforce-initial-condition `
+  --nu001-weight 0.5 --nu01-weight 0.5 --selection mean `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_spectral_gain_ft1k
+
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\nu001_01_s7_spectral_gain_ft1k\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.000002 `
+  --eval-every 250 --seed 7 --distill-weight 0.0 --train-scope all `
+  --viscosity-film-conditioning --viscosity-spectral-gain `
+  --enforce-initial-condition `
+  --nu001-weight 0.5 --nu01-weight 0.5 --selection mean `
+  --nu01-data-dir datasets\external\burgers_nu0.1_full `
+  --nu01-train-samples 8000 `
+  --output-dir experiments\burgers_multiviscosity\nu001_01_s7_spectral_gain_ft2k
+```
+
 The unified conditional FNO baseline uses the same two-viscosity data and
 parameter budget, with a zero-initialized viscosity embedding after the lifting
 layer:
