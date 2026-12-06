@@ -14,6 +14,16 @@
         "steps": 1000,
         "effective_batch_size": 4,
         "learning_rate": 1e-06
+      },
+      {
+        "steps": 1000,
+        "effective_batch_size": 8,
+        "learning_rate": 5e-07
+      },
+      {
+        "steps": 1000,
+        "effective_batch_size": 8,
+        "learning_rate": 2.5e-07
       }
     ],
     "ema_decay": 0.95,
@@ -43,21 +53,21 @@
     "mean_pde_rms": 0.7609659731388092
   },
   "test_adaptive": {
-    "nu0.01_l2": 0.0218926090747118,
-    "nu0.1_l2": 0.020585058256983757,
-    "mean_l2": 0.02123883366584778,
-    "mean_pde_rms": 0.7556866407394409
+    "nu0.01_l2": 0.021884165704250336,
+    "nu0.1_l2": 0.020553478971123695,
+    "mean_l2": 0.021218822337687016,
+    "mean_pde_rms": 0.7553778886795044
   },
   "relative_change": {
-    "test_mean_l2_reduction": 0.0019639473258088657,
-    "test_mean_pde_reduction": 0.006937672097994418,
-    "nu0.01_l2_reduction": 0.001803860720550636,
-    "nu0.1_l2_reduction": 0.002134146203822881
+    "test_mean_l2_reduction": 0.002904301550553832,
+    "test_mean_pde_reduction": 0.007343409109681015,
+    "nu0.01_l2_reduction": 0.002188837210487361,
+    "nu0.1_l2_reduction": 0.003664959993787897
   },
   "conditional_fno_reference": {
     "nu0.01_test_l2": 0.029775064982191663,
     "nu0.1_test_l2": 0.006990541524245015,
     "mean_test_l2": 0.01838280325321831
   },
-  "conclusion": "Two adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The final average is 0.021239 with PDE RMS 0.755687, improving both viscosities and both metrics. Conditional FNO still has a 13.4% lower unified mean. The visual dynamics are useful for stable local refinement but do not close the architecture gap."
+  "conclusion": "Four adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The final average is 0.021219 with PDE RMS 0.755378, improving both viscosities and both metrics. Conditional FNO still has a 13.4% lower unified mean. The stage gain has converged to a noise-scale level, so further lowering the learning rate is not justified."
 }
