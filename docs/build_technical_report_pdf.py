@@ -117,7 +117,11 @@ FIGURES = {
         (
             ROOT / "analysis_plots_clean" / "adaptive_physics_dashboard.png",
             "图 13. 数据误差/PDE 残差动态权重、dev 指标与闭环物理权重。",
-        )
+        ),
+        (
+            ROOT / "analysis_plots_clean" / "adaptive_physics_live_web.png",
+            "图 14. 浏览器实时调权控制台：五个可旋转三维曲面及 dev/test 指标。",
+        ),
     ],
 }
 

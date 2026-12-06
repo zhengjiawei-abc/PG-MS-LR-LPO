@@ -64,6 +64,13 @@ Seed-7 的 1000 样本配对 bootstrap 与 Holm 校正也支持四个总体指�
 `0.0157 ± 0.0036`，仍全部落后对应 PG。1D 推理延迟 PG `22.0 ms`、FNO
 `1.20 ms`、DeepONet `6.07 ms`（batch=32）。
 
+在 `499,419` 参数的粘度条件谱增益 PG 上，五阶段自适应物理训练把双粘度
+test 平均 L2/PDE RMS 从 `0.021281 / 0.76097` 降到 `0.021221 / 0.75550`；
+两次浏览器实时控制训练均在 best step 300 达到 test L2 `0.021189`（两次差
+`2.2e-7`），PDE RMS 均值为 `0.75602`，相对源模型分别改善约
+`0.43% / 0.65%`。自适应结果彼此在噪声范围内，Conditional FNO 的统一平均
+`0.018383` 仍低约 `13.2%`。
+
 ```text
 u0(x) -> context encoder
       -> LatentPDE time evolution
@@ -83,6 +90,8 @@ u0(x) -> context encoder
 ![Advection parameter sweep](analysis_plots_clean/parameter_sweep_comparison.png)
 
 ![PG-MS-LR-LPO versus matched PINO](analysis_plots_clean/pino_comparison.png)
+
+![Live adaptive physics Web 3D controller](analysis_plots_clean/adaptive_physics_live_web.png)
 
 ## 标准模型
 
@@ -576,6 +585,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `code/baselines_1d_burgers.py` | 参数匹配 FNO、PINO 与 DeepONet |
 | `code/conditional_fno_burgers.py` | 双粘度统一条件化 FNO 对照 |
 | `code/adaptive_physics_burgers.py` | 时空残差 EMA 动态调权、GIF/dashboard 物理训练 |
+| `code/live_physics_web.py` | 浏览器实时调整物理权重、数据聚焦和学习率的 3D 训练控制台 |
 | `code/analyze_multiviscosity_errors.py` | 双粘度时间、空间与频谱误差分解 |
 | `code/sweep_grid_length.py` | 解码网格分辨率 dev 扫描 |
 | `code/sweep_rollout_steps.py` | LatentPDE rollout 步数 dev 扫描 |
@@ -649,11 +659,15 @@ python code/run_pg_advection_output_refiner_queue.py \
 - 新增时空残差可视化自适应训练器：按粘度维护 `(x,t)` 数据误差 EMA 和 PDE
   残差 EMA，动态生成数据/物理权重，并用 dev L2 预算闭环控制全局物理权重。
   五阶段共 4.5K 步后完整 test 平均 L2 从 `0.021281` 降到 `0.021221`，PDE RMS 从
-  `0.76097` 降到 `0.75550`；两个粘度和两项指标均改善，但幅度仍小。第 5 阶段
-  按 dev 选择，test 与第 4 阶段相差约万分之一，属于噪声级，未改变对 Conditional
-  FNO 的落后结论。训练 GIF 与 dashboard 位于 `analysis_plots_clean`。
-  同时提供自包含 Web 3D 页面 `adaptive_physics_training_3d.html`，可在浏览器中
-  旋转、播放并同步查看目标/预测/误差/数据权重/PDE 权重的三维动态演化。
+  `0.76097` 降到 `0.75550`。随后在同一源 checkpoint 上用
+  `code/live_physics_web.py` 启动 500 步实时 Web 训练；浏览器可调整 physics
+  weight、data focus、learning rate、暂停和自动闭环，训练线程立即采用这些
+  控制量。两次独立运行均在 best step 300 得到 test L2 `0.021189`，两次
+  L2 差异仅 `2.2e-7`，PDE RMS 均值为 `0.75602`；相对源模型 L2 改善约
+  `0.43%`、PDE RMS 改善约 `0.65%`。两组自适应结果彼此在噪声范围内，
+  Conditional FNO 仍领先约 `13.2%`，因此这是有效且可重复的训练期微调，
+  不是架构层面的全面超越。训练 GIF、dashboard、静态 3D 页面和实时控制截图位于
+  `analysis_plots_clean`。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

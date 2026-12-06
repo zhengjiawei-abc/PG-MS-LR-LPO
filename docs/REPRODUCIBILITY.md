@@ -297,14 +297,53 @@ code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
   --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_5k
 ```
 
-This writes `training_dynamics.gif`, `training_dashboard.png`, `metrics.json`,
-`training_dynamics_3d.html`, and the best checkpoint. The dev L2 budget controls
-the global physics weight; the per-position data and physics weights are
-generated from their EMA maps.
+Live browser-controlled physics training:
+
+```powershell
+code\.venv\Scripts\python.exe code\live_physics_web.py `
+  --source-checkpoint experiments\burgers_multiviscosity\adaptive_physics_s7_5k\model.pt `
+  --steps 500 --micro-batch-size 8 --lr 0.0000002 `
+  --physics-weight 0.00001 --min-physics-weight 0.000000005 `
+  --max-physics-weight 0.00004 --physics-weight-decay 0.7 `
+  --physics-weight-growth 1.15 --data-focus 0.8 `
+  --data-error-gamma 0.3 --data-error-max 2.0 `
+  --weight-gamma 0.5 --ema-decay 0.95 `
+  --max-l2-increase 0.0001 --score-weight 0.01 `
+  --eval-every 50 --eval-batch-size 8 --residual-eval-samples 128 `
+  --dev-samples 1000 --test-samples 1000 --seed 7 `
+  --port 8768 `
+  --output-dir experiments\burgers_multiviscosity\live_web_training_v3
+```
+
+Open `http://127.0.0.1:8768` while the process runs. The page controls the
+training thread's physics weight, data focus, learning rate, pause state, and
+automatic budget loop. It renders target, prediction, absolute error, data-error
+weight, and PDE-residual weight as rotatable 3D surfaces. After completion, the
+same run can be viewed read-only without retraining:
+
+```powershell
+code\.venv\Scripts\python.exe code\live_physics_web.py `
+  --replay-metrics experiments\burgers_multiviscosity\live_web_training_v3\metrics.json `
+  --output-dir experiments\burgers_multiviscosity\live_web_training_v3 `
+  --steps 500 --port 8768
+```
+
+The command above reproduces `live_web_training_v3`; the earlier `v2` run used
+the same controls before the explicit seed option and produced test mean L2
+within `2.2e-7`. Both runs select on dev and evaluate test once.
+
+The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
+`metrics.json`, `training_dynamics_3d.html`, and the best checkpoint. The live
+trainer writes `metrics.json` and a checkpoint containing both weights and EMA
+maps. The dev L2 budget controls the global physics weight; the per-position
+data and physics weights are generated from their EMA maps. Test is evaluated
+once after restoring the best dev state.
 
 ## Selection Rules
 
 - Checkpoints are selected on `dev`, never on `test`.
+- Live Web runs select on dev and evaluate test once after restoring the best
+  dev checkpoint; browser controls act on the optimizer, not on test data.
 - Burgers derivative refiner: at most 2% dev L2 increase; lowest dev residual.
 - Advection output refiner: at most 30% dev L2 increase; lowest dev residual.
 - External evaluations use frozen weights and perform no test-time tuning.
@@ -334,6 +373,7 @@ generated from their EMA maps.
 - `analysis_plots_clean/adaptive_physics_training.gif`
 - `analysis_plots_clean/adaptive_physics_dashboard.png`
 - `analysis_plots_clean/adaptive_physics_training_3d.html`
+- `analysis_plots_clean/adaptive_physics_live_web.png`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

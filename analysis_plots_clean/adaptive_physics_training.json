@@ -76,9 +76,100 @@
     "nu0.1_l2_reduction": 0.0036807611270451746
   },
   "conditional_fno_reference": {
-    "nu0.01_test_l2": 0.029775064982191663,
+    "nu0.01_test_l2": 0.02977506498219166,
     "nu0.1_test_l2": 0.006990541524245015,
     "mean_test_l2": 0.01838280325321831
   },
-  "conclusion": "Five adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The fifth stage was selected by dev and PDE score, but its full-test L2 is 0.021221 versus 0.021219 for stage four, a noise-scale regression. Conditional FNO still has a 13.4% lower unified mean. The adaptive controller has converged and further lowering the learning rate is not justified."
+  "conclusion": "The five-stage adaptive run reduces test mean L2 from 0.021281 to 0.021221 and PDE RMS from 0.76097 to 0.75550. Two 500-step live Web runs reproduce 0.021189 L2 with a spread of 2.2e-7; their mean PDE RMS is 0.75602. Relative to the source model this is a 0.43% L2 and 0.65% PDE RMS improvement. The adaptive runs are within noise of each other. Conditional FNO remains 13.2% lower on unified mean L2, so the controller improves the PG checkpoint but does not close the cross-viscosity architecture gap.",
+  "live_web_v2": {
+    "trainer": "code/live_physics_web.py",
+    "source_checkpoint": "experiments/burgers_multiviscosity/adaptive_physics_s7_5k/model.pt",
+    "steps": 500,
+    "micro_batch_size": 8,
+    "best_step": 300,
+    "selection": "dev L2 budget plus L2 + 0.01 * PDE RMS; test evaluated once after restoring the best dev state",
+    "dev": {
+      "nu0.01_l2": 0.021879158914089203,
+      "nu0.1_l2": 0.019423142075538635,
+      "mean_l2": 0.02065115049481392,
+      "mean_pde_rms": 0.7399992942810059
+    },
+    "test": {
+      "nu0.01_l2": 0.021886087954044342,
+      "nu0.1_l2": 0.020492296665906906,
+      "mean_l2": 0.021189192309975624,
+      "mean_pde_rms": 0.7560779750347137
+    },
+    "control_final": {
+      "physics_weight": 2.222725749999999e-06,
+      "data_focus": 0.8,
+      "lr": 2e-07,
+      "paused": false,
+      "auto_weight": true
+    },
+    "relative_to_source": {
+      "test_mean_l2_reduction": 0.004296649000652081,
+      "test_mean_pde_reduction": 0.006423412184822922
+    },
+    "fno_unified_mean_l2": 0.01838280325321831,
+    "fno_relative_l2_gap": 0.13244436199845608,
+    "artifacts": {
+      "metrics": "experiments/burgers_multiviscosity/live_web_training_v2/metrics.json",
+      "checkpoint": "experiments/burgers_multiviscosity/live_web_training_v2/model.pt",
+      "screenshot": "analysis_plots_clean/adaptive_physics_live_web.png"
+    }
+  },
+  "live_web_v3": {
+    "trainer": "code/live_physics_web.py",
+    "source_checkpoint": "experiments/burgers_multiviscosity/adaptive_physics_s7_5k/model.pt",
+    "steps": 500,
+    "seed": 7,
+    "best_step": 300,
+    "selection": "dev L2 budget plus L2 + 0.01 * PDE RMS; test evaluated once after restoring the best dev state",
+    "dev": {
+      "nu0.01_l2": 0.02187388204038143,
+      "nu0.1_l2": 0.019418945536017418,
+      "mean_l2": 0.020646413788199425,
+      "mean_pde_rms": 0.7399884164333344
+    },
+    "test": {
+      "nu0.01_l2": 0.021881604567170143,
+      "nu0.1_l2": 0.020497219637036324,
+      "mean_l2": 0.021189412102103233,
+      "mean_pde_rms": 0.75596484541893
+    },
+    "control_final": {
+      "physics_weight": 5.999091437499998e-06,
+      "data_focus": 0.8,
+      "lr": 2e-07,
+      "paused": false,
+      "auto_weight": true
+    },
+    "relative_to_source": {
+      "test_mean_l2_reduction": 0.004286320727880647,
+      "test_mean_pde_reduction": 0.006572077985630095
+    },
+    "fno_relative_l2_gap": 0.1324533609220023,
+    "artifacts": {
+      "metrics": "experiments/burgers_multiviscosity/live_web_training_v3/metrics.json",
+      "checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
+      "screenshot": "analysis_plots_clean/adaptive_physics_live_web.png"
+    }
+  },
+  "live_web_repeat_summary": {
+    "runs": 2,
+    "run_ids": [
+      "live_web_v2",
+      "live_web_v3"
+    ],
+    "test_mean_l2_mean": 0.02118930220603943,
+    "test_mean_pde_rms_mean": 0.7560214102268219,
+    "l2_spread": 2.1979212760925293e-07,
+    "pde_rms_spread": 0.0001131296157836914,
+    "relative_to_source": {
+      "test_mean_l2_reduction": 0.004291484864266364,
+      "test_mean_pde_reduction": 0.006497745085226508
+    },
+    "fno_relative_l2_gap": 0.13244886148356516
+  }
 }

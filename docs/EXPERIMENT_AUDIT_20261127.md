@@ -211,13 +211,23 @@ FiLM-PG 的精调仍只覆盖 seed 7，不能把三 seed FNO 与它做同等统�
 |---|---:|---:|---:|---:|
 | 源谱增益 PG | 0.021932 | 0.020629 | 0.021281 | 0.76097 |
 | 自适应物理训练，五阶段 4.5K | **0.021888** | **0.020553** | **0.021221** | **0.75550** |
+| 实时 Web 控制训练，500 步 | 0.021886 | **0.020492** | **0.021189** | 0.75608 |
+| 实时 Web 控制重复，500 步 | 0.021882 | 0.020497 | **0.021189** | 0.75596 |
 
 平均 L2 改善约 0.28%，PDE RMS 改善约 0.72%；两个粘度和两项指标同时改善。
 第 5 阶段按 dev 选择，但完整 test 比第 4 阶段高约万分之一，属于噪声级回退。
 与 Conditional FNO 的 `0.018383` 相比，自适应 PG 仍落后约 13.4%。
 因此该训练器能同时微调两项指标，但没有改变架构层面的统一模型差距。
+随后新增的 `code/live_physics_web.py` 在同一源 checkpoint 上运行 500 步，
+浏览器可实时修改 physics weight、data focus、learning rate、暂停和自动闭环。
+两次独立运行均在 best step 300 得到完整 test L2 `0.021189`，两次差异仅
+`2.2e-7`；PDE RMS 均值为 `0.75602`。相对源模型的 L2 与 PDE RMS 分别改善约
+`0.43% / 0.65%`。实时结果与五阶段离线结果相差约 `3.1e-5` L2，属于噪声级；
+Conditional FNO 的统一平均仍低约 `13.2%`。实时控制确实进入了优化过程，而不是
+对 test 做后处理。
 训练 GIF、dashboard 和汇总分别见 `analysis_plots_clean/adaptive_physics_training.gif`、
-`adaptive_physics_dashboard.png` 与 `adaptive_physics_training.json`。
+`adaptive_physics_dashboard.png` 与 `adaptive_physics_training.json`；实时控制台
+截图见 `adaptive_physics_live_web.png`。
 
 ### Advection 未见 β
 
