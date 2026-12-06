@@ -210,10 +210,10 @@ FiLM-PG 的精调仍只覆盖 seed 7，不能把三 seed FNO 与它做同等统�
 | 模型 | Nu=0.01 test L2 | Nu=0.1 test L2 | 平均 L2 | PDE RMS |
 |---|---:|---:|---:|---:|
 | 源谱增益 PG | 0.021932 | 0.020629 | 0.021281 | 0.76097 |
-| 自适应物理训练 | **0.021891** | 0.020643 | **0.021267** | **0.75647** |
+| 自适应物理训练，两阶段 2K | **0.021893** | **0.020585** | **0.021239** | **0.75569** |
 
-平均 L2 改善约 0.064%，PDE RMS 改善约 0.59%；`Nu=0.01` 改善而 `Nu=0.1`
-略微变差。与 Conditional FNO 的 `0.018383` 相比，自适应 PG 仍落后约 13.6%。
+平均 L2 改善约 0.20%，PDE RMS 改善约 0.69%；两个粘度和两项指标同时改善。
+与 Conditional FNO 的 `0.018383` 相比，自适应 PG 仍落后约 13.4%。
 因此该训练器能同时微调两项指标，但没有改变架构层面的统一模型差距。
 训练 GIF、dashboard 和汇总分别见 `analysis_plots_clean/adaptive_physics_training.gif`、
 `adaptive_physics_dashboard.png` 与 `adaptive_physics_training.json`。

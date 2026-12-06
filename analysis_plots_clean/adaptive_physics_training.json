@@ -4,9 +4,18 @@
   "selection": "dev L2 budget plus lowest dev PDE RMS; test read once",
   "parameter_count": 499419,
   "training": {
-    "steps": 1000,
-    "effective_batch_size": 8,
-    "learning_rate": 2e-06,
+    "stages": [
+      {
+        "steps": 1000,
+        "effective_batch_size": 8,
+        "learning_rate": 2e-06
+      },
+      {
+        "steps": 1000,
+        "effective_batch_size": 4,
+        "learning_rate": 1e-06
+      }
+    ],
     "ema_decay": 0.95,
     "data_error_gamma": 0.3,
     "data_focus": 0.5,
@@ -34,21 +43,21 @@
     "mean_pde_rms": 0.7609659731388092
   },
   "test_adaptive": {
-    "nu0.01_l2": 0.02189098298549652,
-    "nu0.1_l2": 0.02064317837357521,
-    "mean_l2": 0.021267080679535866,
-    "mean_pde_rms": 0.7564734518527985
+    "nu0.01_l2": 0.0218926090747118,
+    "nu0.1_l2": 0.020585058256983757,
+    "mean_l2": 0.02123883366584778,
+    "mean_pde_rms": 0.7556866407394409
   },
   "relative_change": {
-    "test_mean_l2_reduction": 0.0006365892192088368,
-    "test_mean_pde_reduction": 0.005903708502865283,
-    "nu0.01_l2_reduction": 0.001878002453556319,
-    "nu0.1_l2_reduction": -0.0006832410020446666
+    "test_mean_l2_reduction": 0.0019639473258088657,
+    "test_mean_pde_reduction": 0.006937672097994418,
+    "nu0.01_l2_reduction": 0.001803860720550636,
+    "nu0.1_l2_reduction": 0.002134146203822881
   },
   "conditional_fno_reference": {
     "nu0.01_test_l2": 0.029775064982191663,
     "nu0.1_test_l2": 0.006990541524245015,
     "mean_test_l2": 0.01838280325321831
   },
-  "conclusion": "The closed-loop controller reduced both test mean L2 and PDE residual relative to the source model, but the gain is small. Conditional FNO still has a 13.6% lower unified mean. PG remains better on Nu=0.01 while FNO remains much better on Nu=0.1. The visual dynamics were useful for diagnosing the tradeoff but do not close the architecture gap."
+  "conclusion": "Two adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The final average is 0.021239 with PDE RMS 0.755687, improving both viscosities and both metrics. Conditional FNO still has a 13.4% lower unified mean. The visual dynamics are useful for stable local refinement but do not close the architecture gap."
 }

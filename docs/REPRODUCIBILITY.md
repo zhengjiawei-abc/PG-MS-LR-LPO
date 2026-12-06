@@ -258,6 +258,16 @@ code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
   --max-l2-increase 0.001 --eval-every 100 --eval-batch-size 8 `
   --residual-eval-samples 128 --dev-samples 1000 --test-samples 1000 `
   --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_1k
+
+code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\adaptive_physics_s7_1k\model.pt `
+  --steps 1000 --batch-size 4 --grad-accum 2 --lr 0.000001 `
+  --physics-weight 0.0001 --min-physics-weight 0.0000001 `
+  --max-physics-weight 0.0003 --physics-warmup 100 --ema-decay 0.95 `
+  --data-focus 0.5 --data-error-gamma 0.3 --data-error-max 2.0 `
+  --max-l2-increase 0.0005 --eval-every 100 --eval-batch-size 2 `
+  --residual-eval-samples 32 --dev-samples 1000 --test-samples 1000 `
+  --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_2k
 ```
 
 This writes `training_dynamics.gif`, `training_dashboard.png`, `metrics.json`,

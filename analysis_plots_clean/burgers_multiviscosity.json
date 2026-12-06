@@ -136,10 +136,10 @@
   },
   "adaptive_physics_training": {
     "summary_file": "analysis_plots_clean/adaptive_physics_training.json",
-    "nu0.01_test_l2": 0.02189098298549652,
-    "nu0.1_test_l2": 0.02064317837357521,
-    "test_score": 0.021267080679535866,
-    "test_pde_rms": 0.7564734518527985,
+    "nu0.01_test_l2": 0.0218926090747118,
+    "nu0.1_test_l2": 0.020585058256983757,
+    "test_score": 0.02123883366584778,
+    "test_pde_rms": 0.7556866407394409,
     "parameter_count": 499419,
     "note": "Closed-loop data-error and PDE-residual weighting improves both mean L2 and PDE RMS relative to the spectral-gain model, but only marginally."
   },
