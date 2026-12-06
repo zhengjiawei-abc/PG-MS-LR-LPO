@@ -648,9 +648,12 @@ python code/run_pg_advection_output_refiner_queue.py \
   更好，FNO 在 `Nu=0.1` 和统一平均上更好，不能只用一个总平均数概括两者优势。
 - 新增时空残差可视化自适应训练器：按粘度维护 `(x,t)` 数据误差 EMA 和 PDE
   残差 EMA，动态生成数据/物理权重，并用 dev L2 预算闭环控制全局物理权重。
-  四阶段共 4K 步后完整 test 平均 L2 从 `0.021281` 降到 `0.021219`，PDE RMS 从
-  `0.76097` 降到 `0.75538`；两个粘度和两项指标均改善，但幅度仍小，未改变对 Conditional
+  五阶段共 4.5K 步后完整 test 平均 L2 从 `0.021281` 降到 `0.021221`，PDE RMS 从
+  `0.76097` 降到 `0.75550`；两个粘度和两项指标均改善，但幅度仍小。第 5 阶段
+  按 dev 选择，test 与第 4 阶段相差约万分之一，属于噪声级，未改变对 Conditional
   FNO 的落后结论。训练 GIF 与 dashboard 位于 `analysis_plots_clean`。
+  同时提供自包含 Web 3D 页面 `adaptive_physics_training_3d.html`，可在浏览器中
+  旋转、播放并同步查看目标/预测/误差/数据权重/PDE 权重的三维动态演化。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

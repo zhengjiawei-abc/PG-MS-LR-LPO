@@ -24,6 +24,11 @@
         "steps": 1000,
         "effective_batch_size": 8,
         "learning_rate": 2.5e-07
+      },
+      {
+        "steps": 500,
+        "effective_batch_size": 8,
+        "learning_rate": 1e-07
       }
     ],
     "ema_decay": 0.95,
@@ -53,21 +58,27 @@
     "mean_pde_rms": 0.7609659731388092
   },
   "test_adaptive": {
+    "nu0.01_l2": 0.021888211369514465,
+    "nu0.1_l2": 0.02055315300822258,
+    "mean_l2": 0.021220682188868523,
+    "mean_pde_rms": 0.7554974257946014
+  },
+  "test_adaptive_stage4": {
     "nu0.01_l2": 0.021884165704250336,
     "nu0.1_l2": 0.020553478971123695,
     "mean_l2": 0.021218822337687016,
     "mean_pde_rms": 0.7553778886795044
   },
   "relative_change": {
-    "test_mean_l2_reduction": 0.002904301550553832,
-    "test_mean_pde_reduction": 0.007343409109681015,
-    "nu0.01_l2_reduction": 0.002188837210487361,
-    "nu0.1_l2_reduction": 0.003664959993787897
+    "test_mean_l2_reduction": 0.002816905106805719,
+    "test_mean_pde_reduction": 0.007186323090967217,
+    "nu0.01_l2_reduction": 0.002004374617029923,
+    "nu0.1_l2_reduction": 0.0036807611270451746
   },
   "conditional_fno_reference": {
     "nu0.01_test_l2": 0.029775064982191663,
     "nu0.1_test_l2": 0.006990541524245015,
     "mean_test_l2": 0.01838280325321831
   },
-  "conclusion": "Four adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The final average is 0.021219 with PDE RMS 0.755378, improving both viscosities and both metrics. Conditional FNO still has a 13.4% lower unified mean. The stage gain has converged to a noise-scale level, so further lowering the learning rate is not justified."
+  "conclusion": "Five adaptive stages reduced both test mean L2 and PDE residual relative to the source model. The fifth stage was selected by dev and PDE score, but its full-test L2 is 0.021221 versus 0.021219 for stage four, a noise-scale regression. Conditional FNO still has a 13.4% lower unified mean. The adaptive controller has converged and further lowering the learning rate is not justified."
 }

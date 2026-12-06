@@ -326,6 +326,138 @@ def save_dashboard(
     plt.close(figure)
 
 
+def save_web_3d(frames: list[dict], output: Path) -> None:
+    if not frames:
+        return
+    payload = []
+    for frame in frames:
+        target = np.asarray(frame["target"])[::8, ::4]
+        prediction = np.asarray(frame["prediction"])[::8, ::4]
+        payload.append(
+            {
+                "step": int(frame["step"]),
+                "l2": float(frame["l2"]),
+                "physics_weight": float(frame["physics_weight"]),
+                "target": target.round(6).tolist(),
+                "prediction": prediction.round(6).tolist(),
+                "error": np.abs(prediction - target).round(6).tolist(),
+                "data_weight": np.asarray(frame["data_weight"])[::8, ::4]
+                .round(6)
+                .tolist(),
+                "physics_weight_map": np.asarray(frame["weight"])[::8, ::4]
+                .round(6)
+                .tolist(),
+            }
+        )
+    data_json = json.dumps(payload, separators=(",", ":")).replace(
+        "</",
+        "<\\/",
+    )
+    document = f"""<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adaptive Physics 3D Dynamics</title>
+<style>
+:root{{--bg:#07121b;--panel:#0d1e2a;--ink:#dcecf5;--muted:#7fa0b2;--teal:#2dd4bf;--orange:#fb923c;}}
+*{{box-sizing:border-box}}body{{margin:0;background:radial-gradient(circle at 15% 10%,#123043,#07121b 55%);color:var(--ink);font:13px/1.45 ui-monospace,Consolas,monospace}}
+header{{padding:16px 20px;border-bottom:1px solid #193746;display:flex;align-items:center;gap:18px;flex-wrap:wrap}}
+h1{{font:600 19px/1.2 ui-sans-serif,system-ui;margin:0;color:#fff}}#readout{{color:var(--muted)}}#readout b{{color:var(--teal)}}
+.controls{{margin-left:auto;display:flex;align-items:center;gap:10px}}button{{background:#123244;color:white;border:1px solid #24536a;border-radius:8px;padding:7px 13px;cursor:pointer}}button:hover{{border-color:var(--teal)}}
+input[type=range]{{width:min(38vw,420px);accent-color:var(--teal)}}
+main{{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:14px;min-height:calc(100vh - 76px)}}
+.card{{background:linear-gradient(180deg,#0e2431f2,#091923f2);border:1px solid #183847;border-radius:12px;overflow:hidden;height:420px;position:relative}}
+.card h2{{font:600 12px/1 ui-sans-serif;margin:0;padding:10px 12px;color:#a8c5d4;border-bottom:1px solid #173441;letter-spacing:.04em;text-transform:uppercase}}
+canvas{{display:block;width:100%;height:382px;cursor:grab}}canvas:active{{cursor:grabbing}}
+.note{{position:absolute;right:10px;bottom:8px;color:#648497;font-size:10px;pointer-events:none}}
+@media(max-width:1050px){{main{{grid-template-columns:repeat(2,1fr)}}.card:nth-child(5){{grid-column:span 2;}}}}
+</style>
+<header>
+  <div><h1>Adaptive Physics 3D Dynamics</h1><div id="readout"></div></div>
+  <div class="controls"><button id="play">Pause</button><input id="slider" type="range" min="0" value="0"><span id="frameLabel"></span></div>
+</header>
+<main>
+  <section class="card"><h2>Target u*(x,t)</h2><canvas id="c0"></canvas><span class="note">drag to rotate</span></section>
+  <section class="card"><h2>Prediction u(x,t)</h2><canvas id="c1"></canvas><span class="note">drag to rotate</span></section>
+  <section class="card"><h2>Absolute error |u-u*|</h2><canvas id="c2"></canvas><span class="note">drag to rotate</span></section>
+  <section class="card"><h2>Data-error weight</h2><canvas id="c3"></canvas><span class="note">drag to rotate</span></section>
+  <section class="card"><h2>PDE-residual weight</h2><canvas id="c4"></canvas><span class="note">drag to rotate</span></section>
+</main>
+<pre id="err" style="display:none;position:fixed;left:0;bottom:0;margin:0;padding:8px;background:#4c1010;color:#fff;z-index:99"></pre>
+<script>
+const DATA={data_json};
+window.onerror=(msg,src,line,col)=>{{const e=document.getElementById('err');e.style.display='block';e.textContent=`${{msg}} @ ${{line}}:${{col}}`;}};
+const ids=['c0','c1','c2','c3','c4'];
+const canvases=ids.map(id=>document.getElementById(id));
+const ctxs=canvases.map(c=>c.getContext('2d'));
+let frame=0,yaw=-0.72,pitch=0.48,playing=true,drag=false,lx=0,ly=0,lastFrameTime=0;
+document.getElementById('slider').max=DATA.length-1;
+
+function rangeOf(key){{let lo=Infinity,hi=-Infinity;for(const f of DATA)for(const row of f[key])for(const v of row){{lo=Math.min(lo,v);hi=Math.max(hi,v)}}if(hi-lo<1e-9)hi=lo+1;return [lo,hi]}}
+const ranges={{target:rangeOf('target'),prediction:rangeOf('prediction'),error:rangeOf('error'),data_weight:rangeOf('data_weight'),physics_weight_map:rangeOf('physics_weight_map')}};
+
+function colorMap(t,kind){{
+  t=Math.max(0,Math.min(1,t));
+  const stops=kind==='error'?[[0,10,18,35],[.35,88,30,110],[.7,235,80,48],[1,255,235,130]]:[[0,20,32,80],[.35,25,115,135],[.7,90,200,135],[1,244,245,120]];
+  for(let i=1;i<stops.length;i++)if(t<=stops[i][0]){{const a=stops[i-1],b=stops[i],u=(t-a[0])/(b[0]-a[0]);return `rgb(${{a[1]+u*(b[1]-a[1])|0}},${{a[2]+u*(b[2]-a[2])|0}},${{a[3]+u*(b[3]-a[3])|0}})`}}
+  return 'rgb(250,250,180)';
+}}
+function project(x,y,z,cx,cy,scale){{
+  const cyaw=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const X=(x-.5),Y=(y-.5),Z=(z-.5);
+  const x1=cyaw*X-sy*Y,y1=sy*X+cyaw*Y,z1=Z;
+  const y2=cp*y1-sp*z1,z2=sp*y1+cp*z1;
+  const persp=1/(1.9-z2*.55);
+  return [cx+x1*scale*persp,cy-y2*scale*persp,z2];
+}}
+function drawSurface(canvas,ctx,values,kind,label){{
+  const dpr=devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+  if(canvas.width!==w*dpr||canvas.height!==h*dpr){{canvas.width=w*dpr;canvas.height=h*dpr}}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const rows=values.length,cols=values[0].length,[lo,hi]=ranges[kind],cx=w*.5,cy=h*.55,scale=Math.min(w,h)*.58;
+  const quads=[];
+  for(let i=0;i<rows-1;i++)for(let j=0;j<cols-1;j++){{
+    const pts=[];
+    for(const [di,dj] of [[0,0],[1,0],[1,1],[0,1]]){{
+      const v=values[i+di][j+dj],z=(v-lo)/(hi-lo);
+      const p=project(j/(cols-1),i/(rows-1),z,cx,cy,scale);pts.push(p);
+    }}
+    const depth=pts.reduce((s,p)=>s+p[2],0)/4;
+    const v=(values[i][j]+values[i+1][j]+values[i+1][j+1]+values[i][j+1])/4;
+    quads.push({{pts,depth,color:colorMap((v-lo)/(hi-lo),kind),v}});
+  }}
+  quads.sort((a,b)=>a.depth-b.depth);
+  for(const q of quads){{ctx.beginPath();ctx.moveTo(q.pts[0][0],q.pts[0][1]);for(let k=1;k<4;k++)ctx.lineTo(q.pts[k][0],q.pts[k][1]);ctx.closePath();ctx.fillStyle=q.color;ctx.fill();ctx.strokeStyle='rgba(3,10,18,.20)';ctx.lineWidth=.35;ctx.stroke();}}
+  ctx.lineWidth=1.35;
+  for(let i=0;i<rows;i+=2){{const avg=values[i].reduce((a,b)=>a+b,0)/cols;ctx.strokeStyle=colorMap((avg-lo)/(hi-lo),kind);ctx.beginPath();for(let j=0;j<cols;j++){{const z=(values[i][j]-lo)/(hi-lo),p=project(j/(cols-1),i/(rows-1),z,cx,cy,scale);if(j===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}}ctx.stroke();}}
+  ctx.strokeStyle='rgba(226,244,255,.24)';ctx.lineWidth=.62;
+  for(let j=0;j<cols;j+=2){{ctx.beginPath();for(let i=0;i<rows;i++){{const z=(values[i][j]-lo)/(hi-lo),p=project(j/(cols-1),i/(rows-1),z,cx,cy,scale);if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);}}ctx.stroke();}}
+  ctx.fillStyle='rgba(220,236,245,.82)';ctx.font='11px monospace';ctx.fillText(label,10,h-12);
+}}
+function draw(){{
+  const f=DATA[frame];
+  drawSurface(canvases[0],ctxs[0],f.target,'target','u*(x,t)');
+  drawSurface(canvases[1],ctxs[1],f.prediction,'prediction','u(x,t)');
+  drawSurface(canvases[2],ctxs[2],f.error,'error','|u-u*|');
+  drawSurface(canvases[3],ctxs[3],f.data_weight,'data_weight','data-error weight');
+  drawSurface(canvases[4],ctxs[4],f.physics_weight_map,'physics_weight_map','PDE-residual weight');
+  document.getElementById('readout').innerHTML=`frame <b>${{frame+1}}/${{DATA.length}}</b> · step <b>${{f.step}}</b> · dev L2 <b>${{f.l2.toFixed(6)}}</b> · physics weight <b>${{f.physics_weight.toExponential(2)}}</b>`;
+  document.getElementById('frameLabel').textContent=`${{f.step}}`;
+  document.getElementById('slider').value=frame;
+}}
+function tick(ts){{if(playing&&ts-lastFrameTime>1100){{frame=(frame+1)%DATA.length;lastFrameTime=ts;draw();}}requestAnimationFrame(tick)}}
+document.getElementById('play').onclick=e=>{{playing=!playing;e.target.textContent=playing?'Pause':'Play'}};
+document.getElementById('slider').oninput=e=>{{frame=+e.target.value;draw()}};
+canvases.forEach(c=>{{c.onmousedown=e=>{{drag=true;lx=e.clientX;ly=e.clientY}};}});
+window.onmouseup=()=>drag=false;
+window.onmousemove=e=>{{if(!drag)return;yaw+=(e.clientX-lx)*.008;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-ly)*.006));lx=e.clientX;ly=e.clientY;draw()}};
+window.onresize=draw;
+window.addEventListener('load',()=>{{draw();setTimeout(draw,120);requestAnimationFrame(tick);}});
+</script>
+</html>"""
+    output.write_text(document, encoding="utf-8")
+
+
 def main() -> None:
     args = parse_args()
     torch.manual_seed(args.seed)
@@ -608,6 +740,7 @@ def main() -> None:
         encoding="utf-8",
     )
     save_animation(frames, args.output_dir / "training_dynamics.gif")
+    save_web_3d(frames, args.output_dir / "training_dynamics_3d.html")
     save_dashboard(
         history,
         weight_history,

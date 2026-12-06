@@ -286,11 +286,21 @@ code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
   --eval-every 100 --eval-batch-size 8 --residual-eval-samples 128 `
   --dev-samples 1000 --test-samples 1000 `
   --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_4k
+
+code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\adaptive_physics_s7_4k\model.pt `
+  --steps 500 --batch-size 8 --grad-accum 4 --lr 0.0000001 `
+  --physics-weight 0.0000125 --min-physics-weight 0.000000005 `
+  --max-physics-weight 0.00004 --max-l2-increase 0.0001 `
+  --eval-every 50 --eval-batch-size 8 --residual-eval-samples 128 `
+  --dev-samples 1000 --test-samples 1000 `
+  --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_5k
 ```
 
 This writes `training_dynamics.gif`, `training_dashboard.png`, `metrics.json`,
-and the best checkpoint. The dev L2 budget controls the global physics weight;
-the per-position data and physics weights are generated from their EMA maps.
+`training_dynamics_3d.html`, and the best checkpoint. The dev L2 budget controls
+the global physics weight; the per-position data and physics weights are
+generated from their EMA maps.
 
 ## Selection Rules
 
@@ -323,6 +333,7 @@ the per-position data and physics weights are generated from their EMA maps.
 - `analysis_plots_clean/adaptive_physics_training.json`
 - `analysis_plots_clean/adaptive_physics_training.gif`
 - `analysis_plots_clean/adaptive_physics_dashboard.png`
+- `analysis_plots_clean/adaptive_physics_training_3d.html`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`
