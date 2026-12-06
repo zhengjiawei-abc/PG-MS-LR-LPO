@@ -113,6 +113,12 @@ FIGURES = {
             "图 12. 两个 Burgers 粘度下 PG 与 Conditional FNO 的时间及空间频谱误差。",
         )
     ],
+    "### 5.13 可视化自适应物理训练": [
+        (
+            ROOT / "analysis_plots_clean" / "adaptive_physics_dashboard.png",
+            "图 13. 数据误差/PDE 残差动态权重、dev 指标与闭环物理权重。",
+        )
+    ],
 }
 
 
@@ -475,7 +481,7 @@ def cover_story(styles: dict[str, ParagraphStyle]) -> list:
         ["参数网格", "beta = 0.1, 0.2, 0.4, 0.7, 1.0, 2.0, 4.0, 7.0"],
         ["标准参数预算", "501,435"],
         ["参数匹配 FNO", "503,165"],
-        ["版本日期", "2026-11-30"],
+        ["版本日期", "2026-12-06"],
     ]
     table = Table(
         [

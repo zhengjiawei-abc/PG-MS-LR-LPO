@@ -248,6 +248,22 @@ The decoder sweep checks unchanged weights; the 128-grid and 17-step adapted
 controls are trained through `finetune_multiviscosity_burgers.py` with
 `--grid-length` and `--rollout-steps`, respectively.
 
+Closed-loop visual physics training:
+
+```powershell
+code\.venv\Scripts\python.exe code\adaptive_physics_burgers.py `
+  --steps 1000 --batch-size 8 --grad-accum 4 --lr 0.000002 `
+  --physics-weight 0.0002 --physics-warmup 100 --ema-decay 0.95 `
+  --data-focus 0.5 --data-error-gamma 0.3 --data-error-max 2.0 `
+  --max-l2-increase 0.001 --eval-every 100 --eval-batch-size 8 `
+  --residual-eval-samples 128 --dev-samples 1000 --test-samples 1000 `
+  --output-dir experiments\burgers_multiviscosity\adaptive_physics_s7_1k
+```
+
+This writes `training_dynamics.gif`, `training_dashboard.png`, `metrics.json`,
+and the best checkpoint. The dev L2 budget controls the global physics weight;
+the per-position data and physics weights are generated from their EMA maps.
+
 ## Selection Rules
 
 - Checkpoints are selected on `dev`, never on `test`.
@@ -276,6 +292,9 @@ controls are trained through `finetune_multiviscosity_burgers.py` with
 - `analysis_plots_clean/multiviscosity_error_diagnostic.json`
 - `analysis_plots_clean/burgers_grid_length_sweep.json`
 - `analysis_plots_clean/burgers_rollout_steps_sweep.json`
+- `analysis_plots_clean/adaptive_physics_training.json`
+- `analysis_plots_clean/adaptive_physics_training.gif`
+- `analysis_plots_clean/adaptive_physics_dashboard.png`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

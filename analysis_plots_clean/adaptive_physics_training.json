@@ -1,0 +1,54 @@
+{
+  "task": "closed-loop visually adaptive Burgers physics training",
+  "source_model": "viscosity-conditioned latent spectral gain PG checkpoint",
+  "selection": "dev L2 budget plus lowest dev PDE RMS; test read once",
+  "parameter_count": 499419,
+  "training": {
+    "steps": 1000,
+    "effective_batch_size": 8,
+    "learning_rate": 2e-06,
+    "ema_decay": 0.95,
+    "data_error_gamma": 0.3,
+    "data_focus": 0.5,
+    "physics_weight_initial": 0.0002,
+    "physics_weight_best_step": 8.398728012499993e-05,
+    "physics_weight_final": 9.658537214374991e-05,
+    "dev_l2_budget_relative_increase": 0.001
+  },
+  "dev_baseline": {
+    "nu0.01_l2": 0.021923856809735298,
+    "nu0.1_l2": 0.01955164037644863,
+    "mean_l2": 0.020737748593091965,
+    "mean_pde_rms": 0.7448946833610535
+  },
+  "dev_adaptive": {
+    "nu0.01_l2": 0.021885164082050323,
+    "nu0.1_l2": 0.019550610333681107,
+    "mean_l2": 0.020717887207865715,
+    "mean_pde_rms": 0.7401446104049683
+  },
+  "test_baseline": {
+    "nu0.01_l2": 0.021932171657681465,
+    "nu0.1_l2": 0.02062908373773098,
+    "mean_l2": 0.021280627697706223,
+    "mean_pde_rms": 0.7609659731388092
+  },
+  "test_adaptive": {
+    "nu0.01_l2": 0.02189098298549652,
+    "nu0.1_l2": 0.02064317837357521,
+    "mean_l2": 0.021267080679535866,
+    "mean_pde_rms": 0.7564734518527985
+  },
+  "relative_change": {
+    "test_mean_l2_reduction": 0.0006365892192088368,
+    "test_mean_pde_reduction": 0.005903708502865283,
+    "nu0.01_l2_reduction": 0.001878002453556319,
+    "nu0.1_l2_reduction": -0.0006832410020446666
+  },
+  "conditional_fno_reference": {
+    "nu0.01_test_l2": 0.029775064982191663,
+    "nu0.1_test_l2": 0.006990541524245015,
+    "mean_test_l2": 0.01838280325321831
+  },
+  "conclusion": "The closed-loop controller reduced both test mean L2 and PDE residual relative to the source model, but the gain is small. Conditional FNO still has a 13.6% lower unified mean. PG remains better on Nu=0.01 while FNO remains much better on Nu=0.1. The visual dynamics were useful for diagnosing the tradeoff but do not close the architecture gap."
+}

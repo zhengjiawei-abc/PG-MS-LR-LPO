@@ -575,6 +575,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `code/train_coord_attention.py` | 主训练、PDE residual 课程、checkpoint 恢复和物理分支配置 |
 | `code/baselines_1d_burgers.py` | 参数匹配 FNO、PINO 与 DeepONet |
 | `code/conditional_fno_burgers.py` | 双粘度统一条件化 FNO 对照 |
+| `code/adaptive_physics_burgers.py` | 时空残差 EMA 动态调权、GIF/dashboard 物理训练 |
 | `code/analyze_multiviscosity_errors.py` | 双粘度时间、空间与频谱误差分解 |
 | `code/sweep_grid_length.py` | 解码网格分辨率 dev 扫描 |
 | `code/sweep_rollout_steps.py` | LatentPDE rollout 步数 dev 扫描 |
@@ -645,6 +646,11 @@ python code/run_pg_advection_output_refiner_queue.py \
   下为 `Nu=0.01 0.029775 ± 0.000101`、`Nu=0.1 0.006991 ± 0.000390`，
   平均 `0.018383 ± 0.000233`，比谱增益 PG 平均低约 13.6%。PG 在 `Nu=0.01`
   更好，FNO 在 `Nu=0.1` 和统一平均上更好，不能只用一个总平均数概括两者优势。
+- 新增时空残差可视化自适应训练器：按粘度维护 `(x,t)` 数据误差 EMA 和 PDE
+  残差 EMA，动态生成数据/物理权重，并用 dev L2 预算闭环控制全局物理权重。
+  1K 步后完整 test 平均 L2 从 `0.021281` 降到 `0.021267`，PDE RMS 从
+  `0.76097` 降到 `0.75647`；两项同时改善，但幅度小，仍未改变对 Conditional
+  FNO 的落后结论。训练 GIF 与 dashboard 位于 `analysis_plots_clean`。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`
