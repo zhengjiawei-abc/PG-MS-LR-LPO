@@ -71,7 +71,11 @@ test 平均 L2/PDE RMS 从 `0.021281 / 0.76097` 降到 `0.021221 / 0.75550`；
 `0.43% / 0.65%`。自适应结果彼此在噪声范围内，Conditional FNO 的统一平均
 `0.018383` 仍低约 `13.2%`。从 v3 best 继续训练 1000 步（`lr=1e-7`）和
 500 步（`lr=2e-7`）均未超过 dev L2 `0.0206464`，因此当前选择仍是 v3，
-这组动态调权已在该 checkpoint 上收敛。
+这组动态调权已在该 checkpoint 上收敛。进一步把普通 MSE 改为能量平衡 MSE
+（网络与参数不变），从 v3 依次微调 4K 步后 dev `0.0206464 → 0.0198413`、
+test `0.021189 → 0.020287`，共享评估器为 `0.020290`、PDE RMS `0.75665`；
+统一平均改善约 `4.26%`，`Nu=0.01/0.1` 分别为 `0.021471/0.019103`。
+Conditional FNO 仍领先约 `9.39%`，但差距已从 `13.2%` 明显缩小。
 
 ```text
 u0(x) -> context encoder
@@ -94,6 +98,8 @@ u0(x) -> context encoder
 ![PG-MS-LR-LPO versus matched PINO](analysis_plots_clean/pino_comparison.png)
 
 ![Live adaptive physics Web 3D controller](analysis_plots_clean/adaptive_physics_live_web.png)
+
+![Energy-balanced fine-tuning](analysis_plots_clean/energy_balanced_finetune.png)
 
 ## 标准模型
 
@@ -608,7 +614,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `code/analyze_residual_credibility.py` | 边界、内部、高阶和谱残差审计 |
 | `code/analyze_paired_statistics.py` | 逐样本配对 bootstrap 与 Holm 校正 |
 | `code/analyze_2d_physics.py` | 修正二维 reaction 与压力消去 NS momentum residual |
-| `code/finetune_multiviscosity_burgers.py` | Burgers `Nu=0.01/0.1` 粘度条件联合微调 |
+| `code/finetune_multiviscosity_burgers.py` | Burgers 双粘度联合微调、能量平衡 MSE 与 dev 选模 |
 | `code/evaluate_burgers_external_viscosity.py` | 官方 `Nu=0.1` 外部零样本验证 |
 | `code/evaluate_advection_refiner_generalization.py` | 八个官方 β 的零样本迁移 |
 | `code/evaluate_advection_beta_inference.py` | advection β 多参数反演与离散可辨识性诊断 |
@@ -629,6 +635,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `datasets/prepare_ns_incom_2d.py` | 二维不可压缩 NS 时间窗、外力条件输入和轨迹切分 |
 | `code/operator_2d_common.py` | 二维误差、时窗和不可压缩散度工具 |
 | `analysis_plots_clean/make_current_figures.py` | 生成 README 当前图片 |
+| `analysis_plots_clean/make_energy_balanced_figure.py` | 能量平衡微调轨迹与 FNO 对比图 |
 
 ## 已知限制
 
@@ -672,6 +679,11 @@ python code/run_pg_advection_output_refiner_queue.py \
   `analysis_plots_clean`。从 v3 best 继续的 1K 步 `1e-7` 和 500 步 `2e-7`
   两轮分别只达到 dev L2 `0.0206544 / 0.0206479`，均未超过 v3 的 `0.0206464`，
   控制器按 dev 规则保留 v3 checkpoint。
+- 训练目标审计发现评价指标是逐样本相对 L2，而原训练使用普通 MSE，低能量样本
+  的相对误差约为高能量样本的 2–5 倍。改用无参数、无结构变化的能量平衡 MSE
+  后，从 v3 继续四段微调（1K/2K/3K/4K）得到 dev `0.0198413`、test
+  `0.020287`（共享评估器 `0.020290`、PDE RMS `0.75665`）。相对 v3 统一平均
+  改善约 `4.26%`，两个粘度均改善；Conditional FNO 仍领先约 `9.39%`。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

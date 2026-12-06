@@ -123,6 +123,12 @@ FIGURES = {
             "图 14. 浏览器实时调权控制台：五个可旋转三维曲面及 dev/test 指标。",
         ),
     ],
+    "### 5.14 能量平衡目标微调": [
+        (
+            ROOT / "analysis_plots_clean" / "energy_balanced_finetune.png",
+            "图 15. 能量平衡微调的 dev/test 轨迹及与 Conditional FNO 的粘度分解对比。",
+        )
+    ],
 }
 
 

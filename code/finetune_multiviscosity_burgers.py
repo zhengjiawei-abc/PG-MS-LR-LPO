@@ -115,6 +115,21 @@ def selection_score(metrics: dict, objective: str) -> float:
     return metrics[key]
 
 
+def data_objective(
+    prediction: torch.Tensor,
+    target: torch.Tensor,
+    mode: str,
+) -> torch.Tensor:
+    """MSE or energy-balanced MSE for the per-sample relative-L2 metric."""
+    squared_error = (prediction - target).flatten(1).square()
+    if mode == "mse":
+        return squared_error.mean()
+    energy = target.flatten(1).square().mean(dim=1).clamp_min(1.0e-8)
+    weights = (energy.mean() / energy).clamp(0.25, 4.0)
+    weights = weights / weights.mean().clamp_min(1.0e-8)
+    return (squared_error.mean(dim=1) * weights).mean()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-checkpoint", type=Path, default=DEFAULT_SOURCE)
@@ -125,6 +140,11 @@ def main() -> None:
     parser.add_argument("--eval-every", type=int, default=250)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument("--distill-weight", type=float, default=1.0)
+    parser.add_argument(
+        "--loss",
+        choices=("mse", "energy_balanced"),
+        default="mse",
+    )
     parser.add_argument(
         "--viscosity-film-conditioning",
         action="store_true",
@@ -304,6 +324,15 @@ def main() -> None:
             f"resumed from step {start_step} at dev {best_score:.6f}",
             flush=True,
         )
+    else:
+        initial_metrics = evaluate(model, dev_001, dev_01)
+        best_score = selection_score(initial_metrics, args.selection)
+        best_step = 0
+        best_state = copy.deepcopy(model.state_dict())
+        print(
+            f"initial dev {best_score:.6f} {initial_metrics}",
+            flush=True,
+        )
     started = time.time()
     model.train()
 
@@ -334,11 +363,15 @@ def main() -> None:
                 target[:, :, 0, 0],
                 viscosity=viscosity,
             )
-            data_001 = torch.mean(
-                (prediction[:half] - target[:half, :, :, 0]) ** 2
+            data_001 = data_objective(
+                prediction[:half],
+                target[:half, :, :, 0],
+                args.loss,
             )
-            data_01 = torch.mean(
-                (prediction[half:] - target[half:, :, :, 0]) ** 2
+            data_01 = data_objective(
+                prediction[half:],
+                target[half:, :, :, 0],
+                args.loss,
             )
             if teacher is not None:
                 with torch.no_grad():
@@ -433,6 +466,7 @@ def main() -> None:
             "lr": args.lr,
             "seed": args.seed,
             "distill_weight": args.distill_weight,
+            "loss": args.loss,
             "viscosity_film_conditioning": (
                 args.viscosity_film_conditioning
             ),

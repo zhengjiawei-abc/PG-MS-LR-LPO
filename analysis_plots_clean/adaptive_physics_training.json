@@ -236,5 +236,14 @@
     "selected_model": "live_web_v3",
     "status": "converged under dev selection",
     "evidence": "Continuation at lr=1e-7 for 1000 steps and lr=2e-7 for 500 steps both failed to beat dev L2 0.0206464138."
+  },
+  "downstream_energy_balanced_finetune": {
+    "summary_file": "analysis_plots_clean/energy_balanced_finetune.json",
+    "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
+    "selected_test_mean_l2": 0.020287085324525833,
+    "selected_test_pde_rms": 0.7566483020782471,
+    "improvement_over_v3_test_mean_l2": 0.04258385146456406,
+    "conditional_fno_relative_gap": 0.09386671573788687,
+    "note": "Network and parameter count unchanged; this objective-aligned fine-tune is the current best Burgers checkpoint."
   }
 }

@@ -346,6 +346,35 @@ Their lowest dev L2 values were `0.0206544` and `0.0206479`, neither below the
 v3 best `0.0206464`. The controller therefore retained the v3 checkpoint in
 both runs. This is the current convergence boundary of the dynamic weighting.
 
+Energy-balanced objective fine-tuning starts from the v3 checkpoint:
+
+```powershell
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\live_web_training_v3\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.000003 `
+  --eval-every 200 --seed 7 --distill-weight 0 --loss energy_balanced `
+  --viscosity-film-conditioning --viscosity-spectral-gain `
+  --enforce-initial-condition `
+  --output-dir experiments\burgers_multiviscosity\energy_balanced_ft_1k
+```
+
+The next three stages use the same flags with:
+
+```text
+FT-2K: source=energy_balanced_ft_1k, lr=2e-6, seed=11
+FT-3K: source=energy_balanced_ft_2k, lr=1e-6, seed=23
+FT-4K: source=energy_balanced_ft_3k, lr=5e-7, seed=31
+```
+
+Each stage selects on dev and evaluates test once. The best selected dev score is
+`0.019841`; test is `0.020287` in the training script and `0.020290` in the
+shared evaluator, with PDE RMS `0.75665`. The summary and figure can be rebuilt
+with:
+
+```powershell
+code\.venv\Scripts\python.exe analysis_plots_clean\make_energy_balanced_figure.py
+```
+
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
 `metrics.json`, `training_dynamics_3d.html`, and the best checkpoint. The live
 trainer writes `metrics.json` and a checkpoint containing both weights and EMA
@@ -358,6 +387,8 @@ once after restoring the best dev state.
 - Checkpoints are selected on `dev`, never on `test`.
 - Live Web runs select on dev and evaluate test once after restoring the best
   dev checkpoint; browser controls act on the optimizer, not on test data.
+- Energy-balanced fine-tuning evaluates the source checkpoint first, then keeps
+  the lowest dev mean L2; test is read only after the best state is restored.
 - Burgers derivative refiner: at most 2% dev L2 increase; lowest dev residual.
 - Advection output refiner: at most 30% dev L2 increase; lowest dev residual.
 - External evaluations use frozen weights and perform no test-time tuning.
@@ -388,6 +419,8 @@ once after restoring the best dev state.
 - `analysis_plots_clean/adaptive_physics_dashboard.png`
 - `analysis_plots_clean/adaptive_physics_training_3d.html`
 - `analysis_plots_clean/adaptive_physics_live_web.png`
+- `analysis_plots_clean/energy_balanced_finetune.png`
+- `analysis_plots_clean/energy_balanced_finetune.json`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

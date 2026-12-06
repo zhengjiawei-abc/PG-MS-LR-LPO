@@ -1,0 +1,96 @@
+{
+  "task": "Energy-balanced MSE fine-tuning from the live adaptive PG checkpoint",
+  "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
+  "selection": "lowest dev mean relative L2; test evaluated after selection",
+  "loss": "energy_balanced_mse",
+  "parameter_count": 499419,
+  "baseline_v3": {
+    "dev_mean_l2": 0.020646413788199425,
+    "test": {
+      "nu0.01": 0.021881604567170143,
+      "nu0.1": 0.020497219637036324,
+      "mean": 0.021189412102103233
+    }
+  },
+  "stages": [
+    {
+      "run": "energy_balanced_ft_1k",
+      "steps": 1000,
+      "learning_rate": 3e-06,
+      "best_step": 1000,
+      "dev_mean_l2": 0.020247728563845158,
+      "test_nu0.01_l2": 0.021665383130311966,
+      "test_nu0.1_l2": 0.019782979041337967,
+      "test_mean_l2": 0.020724181085824966,
+      "training_seconds": 543.1716108322144
+    },
+    {
+      "run": "energy_balanced_ft_2k",
+      "steps": 1000,
+      "learning_rate": 2e-06,
+      "best_step": 1000,
+      "dev_mean_l2": 0.02001788653433323,
+      "test_nu0.01_l2": 0.021535269916057587,
+      "test_nu0.1_l2": 0.019413884729146957,
+      "test_mean_l2": 0.020474577322602272,
+      "training_seconds": 551.8547179698944
+    },
+    {
+      "run": "energy_balanced_ft_3k",
+      "steps": 1000,
+      "learning_rate": 1e-06,
+      "best_step": 1000,
+      "dev_mean_l2": 0.019910124130547047,
+      "test_nu0.01_l2": 0.02151273936033249,
+      "test_nu0.1_l2": 0.019191909581422806,
+      "test_mean_l2": 0.020352324470877647,
+      "training_seconds": 400.2232949733734
+    },
+    {
+      "run": "energy_balanced_ft_4k",
+      "steps": 1000,
+      "learning_rate": 5e-07,
+      "best_step": 800,
+      "dev_mean_l2": 0.01984133943915367,
+      "test_nu0.01_l2": 0.021471325308084488,
+      "test_nu0.1_l2": 0.01910284534096718,
+      "test_mean_l2": 0.020287085324525833,
+      "training_seconds": 345.49156045913696
+    }
+  ],
+  "selected": {
+    "run": "energy_balanced_ft_4k",
+    "steps": 1000,
+    "learning_rate": 5e-07,
+    "best_step": 800,
+    "dev_mean_l2": 0.01984133943915367,
+    "test_nu0.01_l2": 0.021471325308084488,
+    "test_nu0.1_l2": 0.01910284534096718,
+    "test_mean_l2": 0.020287085324525833,
+    "training_seconds": 345.49156045913696
+  },
+  "standard_evaluator_test": {
+    "nu0.01": 0.021479006856679916,
+    "nu0.1": 0.019101165235042572,
+    "mean": 0.020290086045861244
+  },
+  "standard_evaluator_pde_rms": {
+    "nu0.01": 0.5825138688087463,
+    "nu0.1": 0.9307827353477478,
+    "mean": 0.7566483020782471
+  },
+  "evaluator_note": "The training script reports 0.020287; the shared adaptive evaluator reports 0.020290 on the same test split.",
+  "conditional_fno": {
+    "test": {
+      "nu0.01": 0.02977506498219166,
+      "nu0.1": 0.006990541524245015,
+      "mean": 0.01838280325321831
+    }
+  },
+  "improvement_over_v3": {
+    "test_mean_l2_reduction": 0.04258385146456406,
+    "nu0.01_l2_reduction": 0.018749962226317432,
+    "nu0.1_l2_reduction": 0.06802748473991356
+  },
+  "conditional_fno_relative_gap": 0.09386671573788687
+}
