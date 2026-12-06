@@ -80,7 +80,7 @@
     "nu0.1_test_l2": 0.006990541524245015,
     "mean_test_l2": 0.01838280325321831
   },
-  "conclusion": "The five-stage adaptive run reduces test mean L2 from 0.021281 to 0.021221 and PDE RMS from 0.76097 to 0.75550. Two 500-step live Web runs reproduce 0.021189 L2 with a spread of 2.2e-7; their mean PDE RMS is 0.75602. Relative to the source model this is a 0.43% L2 and 0.65% PDE RMS improvement. The adaptive runs are within noise of each other. Conditional FNO remains 13.2% lower on unified mean L2, so the controller improves the PG checkpoint but does not close the cross-viscosity architecture gap.",
+  "conclusion": "The five-stage adaptive run reduces test mean L2 from 0.021281 to 0.021221 and PDE RMS from 0.76097 to 0.75550. Two 500-step live Web runs reproduce 0.021189 L2 with a spread of 2.2e-7; their mean PDE RMS is 0.75602. Relative to the source model this is a 0.43% L2 and 0.65% PDE RMS improvement. Two further continuations at lower learning rates did not beat the v3 dev best, so v3 is the current converged checkpoint. Conditional FNO remains 13.2% lower on unified mean L2.",
   "live_web_v2": {
     "trainer": "code/live_physics_web.py",
     "source_checkpoint": "experiments/burgers_multiviscosity/adaptive_physics_s7_5k/model.pt",
@@ -171,5 +171,70 @@
       "test_mean_pde_reduction": 0.006497745085226508
     },
     "fno_relative_l2_gap": 0.13244886148356516
+  },
+  "live_web_continuations": [
+    {
+      "run_id": "live_web_v4",
+      "source": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
+      "steps": 1000,
+      "learning_rate": 1e-07,
+      "seed": 11,
+      "selected_best_step": 0,
+      "selected_best_l2": 0.020646413788199425,
+      "selected_best_pde": 0.7399884164333344,
+      "min_history_dev": {
+        "step": 400,
+        "l2": 0.020654420368373394,
+        "pde_rms": 0.7399018108844757,
+        "within_budget": false
+      },
+      "final_dev": {
+        "step": 1000,
+        "l2": 0.020658032037317753,
+        "pde_rms": 0.7399226427078247,
+        "physics_weight": 1.6948514939999987e-07
+      },
+      "test_on_retained_best": {
+        "nu0.01_l2": 0.021881604567170143,
+        "nu0.1_l2": 0.020497219637036324,
+        "mean_l2": 0.021189412102103233,
+        "mean_pde_rms": 0.75596484541893
+      },
+      "conclusion": "No step beat the source v3 best-dev score; the controller retained the source checkpoint."
+    },
+    {
+      "run_id": "live_web_v5",
+      "source": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
+      "steps": 500,
+      "learning_rate": 2e-07,
+      "seed": 23,
+      "selected_best_step": 0,
+      "selected_best_l2": 0.020646413788199425,
+      "selected_best_pde": 0.7399884164333344,
+      "min_history_dev": {
+        "step": 350,
+        "l2": 0.020647909492254257,
+        "pde_rms": 0.7400059103965759,
+        "within_budget": true
+      },
+      "final_dev": {
+        "step": 500,
+        "l2": 0.020663023926317692,
+        "pde_rms": 0.7400747835636139,
+        "physics_weight": 2.421216419999998e-07
+      },
+      "test_on_retained_best": {
+        "nu0.01_l2": 0.021881604567170143,
+        "nu0.1_l2": 0.020497219637036324,
+        "mean_l2": 0.021189412102103233,
+        "mean_pde_rms": 0.75596484541893
+      },
+      "conclusion": "The closest continuation was 1.50e-6 L2 above the v3 best; no new checkpoint was selected."
+    }
+  ],
+  "live_web_convergence": {
+    "selected_model": "live_web_v3",
+    "status": "converged under dev selection",
+    "evidence": "Continuation at lr=1e-7 for 1000 steps and lr=2e-7 for 500 steps both failed to beat dev L2 0.0206464138."
   }
 }

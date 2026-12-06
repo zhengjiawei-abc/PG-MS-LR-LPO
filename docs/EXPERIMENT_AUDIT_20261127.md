@@ -225,6 +225,18 @@ FiLM-PG 的精调仍只覆盖 seed 7，不能把三 seed FNO 与它做同等统�
 `0.43% / 0.65%`。实时结果与五阶段离线结果相差约 `3.1e-5` L2，属于噪声级；
 Conditional FNO 的统一平均仍低约 `13.2%`。实时控制确实进入了优化过程，而不是
 对 test 做后处理。
+
+从 v3 best 继续训练的两轮审计：
+
+| 继续训练 | 步数 | 学习率 | 历史最低 dev L2 | 选中 checkpoint |
+|---|---:|---:|---:|---|
+| v4 | 1000 | 1e-7 | 0.0206544 | v3，best step 0 |
+| v5 | 500 | 2e-7 | 0.0206479 | v3，best step 0 |
+
+v5 的最低 dev 仅比 v3 差 `1.50e-6`，但仍未通过选择规则；两轮完整 test 都在
+保留的 v3 状态上得到 `0.021189 / 0.75596`。因此当前动态调权在 v3 上已收敛，
+继续降低学习率或延长 500–1000 步没有带来新的有效 checkpoint。
+
 训练 GIF、dashboard 和汇总分别见 `analysis_plots_clean/adaptive_physics_training.gif`、
 `adaptive_physics_dashboard.png` 与 `adaptive_physics_training.json`；实时控制台
 截图见 `adaptive_physics_live_web.png`。

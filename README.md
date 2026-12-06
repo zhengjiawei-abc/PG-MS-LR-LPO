@@ -69,7 +69,9 @@ test 平均 L2/PDE RMS 从 `0.021281 / 0.76097` 降到 `0.021221 / 0.75550`；
 两次浏览器实时控制训练均在 best step 300 达到 test L2 `0.021189`（两次差
 `2.2e-7`），PDE RMS 均值为 `0.75602`，相对源模型分别改善约
 `0.43% / 0.65%`。自适应结果彼此在噪声范围内，Conditional FNO 的统一平均
-`0.018383` 仍低约 `13.2%`。
+`0.018383` 仍低约 `13.2%`。从 v3 best 继续训练 1000 步（`lr=1e-7`）和
+500 步（`lr=2e-7`）均未超过 dev L2 `0.0206464`，因此当前选择仍是 v3，
+这组动态调权已在该 checkpoint 上收敛。
 
 ```text
 u0(x) -> context encoder
@@ -667,7 +669,9 @@ python code/run_pg_advection_output_refiner_queue.py \
   `0.43%`、PDE RMS 改善约 `0.65%`。两组自适应结果彼此在噪声范围内，
   Conditional FNO 仍领先约 `13.2%`，因此这是有效且可重复的训练期微调，
   不是架构层面的全面超越。训练 GIF、dashboard、静态 3D 页面和实时控制截图位于
-  `analysis_plots_clean`。
+  `analysis_plots_clean`。从 v3 best 继续的 1K 步 `1e-7` 和 500 步 `2e-7`
+  两轮分别只达到 dev L2 `0.0206544 / 0.0206479`，均未超过 v3 的 `0.0206464`，
+  控制器按 dev 规则保留 v3 checkpoint。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

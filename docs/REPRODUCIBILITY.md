@@ -332,6 +332,20 @@ The command above reproduces `live_web_training_v3`; the earlier `v2` run used
 the same controls before the explicit seed option and produced test mean L2
 within `2.2e-7`. Both runs select on dev and evaluate test once.
 
+Two continuation audits start from `live_web_training_v3/model.pt` and keep all
+other flags from the live command:
+
+```text
+v4: --steps 1000 --lr 1e-7 --seed 11 --eval-every 100
+    --port 8770 --output-dir experiments\burgers_multiviscosity\live_web_training_v4
+v5: --steps 500  --lr 2e-7 --seed 23 --eval-every 50
+    --port 8771 --output-dir experiments\burgers_multiviscosity\live_web_training_v5
+```
+
+Their lowest dev L2 values were `0.0206544` and `0.0206479`, neither below the
+v3 best `0.0206464`. The controller therefore retained the v3 checkpoint in
+both runs. This is the current convergence boundary of the dynamic weighting.
+
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
 `metrics.json`, `training_dynamics_3d.html`, and the best checkpoint. The live
 trainer writes `metrics.json` and a checkpoint containing both weights and EMA
