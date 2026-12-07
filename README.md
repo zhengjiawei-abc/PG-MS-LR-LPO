@@ -83,6 +83,13 @@ Conditional FNO 仍领先约 `9.05%`，但差距已从 `13.2%` 明显缩小。
 PDE 权重给出更平衡的 `0.020128 / 0.75745`。所有扫描点的 PDE RMS 仍高于
 v3 的 `0.75596`，说明权重能改善 L2，但不能替代结构层面的残差修正。
 
+最后接入冻结主干的轻量输出 PDE refiner（`1,697` 个可训练参数，总计
+`501,116` 参数）。三 seed 的 test L2 为
+`0.018358 / 0.018335 / 0.018347`，均值 `0.018347 ± 0.000011`；PDE RMS
+`0.71575 ± 0.00076`。均值点估计首次低于 Conditional FNO 的
+`0.018383 ± 0.000233`，但差异远小于 seed 方差，Welch `p=0.815`，
+不能声明统计显著；PG 仍明显领先 `Nu=0.01`，FNO 仍明显领先 `Nu=0.1`。
+
 ```text
 u0(x) -> context encoder
       -> LatentPDE time evolution
@@ -105,9 +112,9 @@ u0(x) -> context encoder
 
 ![Live adaptive physics Web 3D controller](analysis_plots_clean/adaptive_physics_live_web.png)
 
-![Energy-balanced fine-tuning](analysis_plots_clean/energy_balanced_finetune.png)
-
 ![PINN loss-weight sweep](analysis_plots_clean/pinn_weight_sweep.png)
+
+![Three-seed lightweight PDE refiner](analysis_plots_clean/refiner_three_seed.png)
 
 ## 标准模型
 
@@ -645,6 +652,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `analysis_plots_clean/make_current_figures.py` | 生成 README 当前图片 |
 | `analysis_plots_clean/make_energy_balanced_figure.py` | 能量平衡微调轨迹与 FNO 对比图 |
 | `analysis_plots_clean/make_pinn_weight_sweep.py` | 任务/PDE 权重扫描与权衡图 |
+| `analysis_plots_clean/make_refiner_three_seed_figure.py` | 轻量 refiner 三 seed 对比图 |
 
 ## 已知限制
 
@@ -698,6 +706,10 @@ python code/run_pg_advection_output_refiner_queue.py \
   test `0.020107`、PDE RMS `0.75809`；PDE `1e-4` 的平衡点为
   `0.020128 / 0.75745`。任务权重超过 `0.80` 后开始退化，且所有扫描点的
   PDE RMS 都高于 v3 的 `0.75596`。
+- 轻量输出 PDE refiner 只训练 `1,697` 个参数、冻结主干，三 seed test L2
+  为 `0.018347 ± 0.000011`，PDE RMS 为 `0.71575 ± 0.00076`。统一平均点估计
+  比 FNO 低约 `0.20%`，但 `p=0.815`，不能称为统计显著超越；PDE RMS 比 v3
+  低约 `5.3%`。总参数 `501,116`，仍少于参数匹配 FNO 的 `503,309`。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

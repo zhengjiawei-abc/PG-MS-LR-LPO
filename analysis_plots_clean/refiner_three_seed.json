@@ -1,0 +1,80 @@
+{
+  "task": "Three-seed lightweight output PDE refiner for Burgers multi-viscosity",
+  "base_checkpoint": "experiments/burgers_multiviscosity/weight_task20_pde20_500/model.pt",
+  "refiner": "zero-initialized Conv2d(3,32,1)+SiLU+Conv2d(32,1,7), 1697 trainable parameters",
+  "protocol": "frozen base; energy-balanced MSE + 1e-4 PDE residual, task weights 0.20/0.80; 1K at lr=1e-3 then 1K at lr=5e-4; dev selection; test read once",
+  "parameter_count": 501116,
+  "refiner_parameters": 1697,
+  "seeds": [
+    {
+      "id": "seed1",
+      "pair": "101/103",
+      "run": "refiner_task20_pde20_h32k7_2k",
+      "dev": 0.01793770305812359,
+      "test_l2": 0.018357887864112854,
+      "nu001": 0.01930159144103527,
+      "nu01": 0.017414184287190437,
+      "pde": 0.7153483331203461
+    },
+    {
+      "id": "seed2",
+      "pair": "131/137",
+      "run": "refiner_h32k7_s2_2k",
+      "dev": 0.017941649071872234,
+      "test_l2": 0.01833506114780903,
+      "nu001": 0.01929931715130806,
+      "nu01": 0.017370805144309998,
+      "pde": 0.7166276574134827
+    },
+    {
+      "id": "seed3",
+      "pair": "149/151",
+      "run": "refiner_h32k7_s3_2k",
+      "dev": 0.01794085744768381,
+      "test_l2": 0.018347796984016895,
+      "nu001": 0.01928936503827572,
+      "nu01": 0.017406228929758072,
+      "pde": 0.715278297662735
+    }
+  ],
+  "summary": {
+    "test_mean_l2": {
+      "mean": 0.01834691533197959,
+      "std": 1.1438869132916583e-05
+    },
+    "test_pde_rms": {
+      "mean": 0.7157514293988546,
+      "std": 0.0007596432659775343
+    },
+    "nu001_l2": {
+      "mean": 0.019296757876873016,
+      "std": 6.502587587652702e-06
+    },
+    "nu01_l2": {
+      "mean": 0.01739707278708617,
+      "std": 2.309358613839747e-05
+    }
+  },
+  "references": {
+    "pg_v3": {
+      "test_mean_l2": 0.021189412102103233,
+      "test_pde_rms": 0.75596484541893
+    },
+    "base_task20_pde20": {
+      "test_mean_l2": 0.02010723575949669,
+      "test_pde_rms": 0.7580875158309937
+    },
+    "conditional_fno": {
+      "test_mean_l2_mean": 0.01838280325321831,
+      "test_mean_l2_std": 0.0002328494039254389
+    }
+  },
+  "comparison": {
+    "fno_relative_l2_gap_of_pg_mean": -0.0019560738461666424,
+    "v3_l2_reduction": 0.1341470332648587,
+    "v3_pde_reduction": 0.05319482283305189,
+    "welch_t": -0.26663084209313864,
+    "welch_p": 0.8146213726171079,
+    "note": "The PG point estimate is 0.20% below FNO, but the difference is much smaller than FNO seed variance; this is not statistically significant at n=3."
+  }
+}

@@ -398,6 +398,35 @@ weight figure with:
 code\.venv\Scripts\python.exe analysis_plots_clean\make_pinn_weight_sweep.py
 ```
 
+Lightweight output PDE refiner, stage 1:
+
+```powershell
+code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
+  --source-checkpoint experiments\burgers_multiviscosity\weight_task20_pde20_500\model.pt `
+  --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.001 `
+  --eval-every 100 --seed 101 --distill-weight 0 `
+  --nu001-weight 0.2 --nu01-weight 0.8 --physics-weight 0.0001 `
+  --loss energy_balanced --train-scope refiner --output-physics-refiner `
+  --output-refiner-hidden 32 --output-refiner-kernel 7 `
+  --viscosity-film-conditioning --viscosity-spectral-gain `
+  --enforce-initial-condition `
+  --output-dir experiments\burgers_multiviscosity\refiner_h32k7_s1
+```
+
+Stage 2 uses the stage-1 checkpoint as source, `--lr 0.0005`, the same flags,
+and seed 103. The two other seed pairs are `131/137` and `149/151`. The frozen
+base plus `1,697`-parameter refiner gives 501,116 parameters total. Each chain
+selects on dev and evaluates test once.
+
+Three-seed result: test L2 `0.018347 ± 0.000011`, PDE RMS
+`0.71575 ± 0.00076`. Conditional FNO point estimate is
+`0.018383 ± 0.000233`; the L2 difference is not statistically significant
+(Welch `p=0.815`). Rebuild the figure with:
+
+```powershell
+code\.venv\Scripts\python.exe analysis_plots_clean\make_refiner_three_seed_figure.py
+```
+
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
 `metrics.json`, `training_dynamics_3d.html`, and the best checkpoint. The live
 trainer writes `metrics.json` and a checkpoint containing both weights and EMA
@@ -412,6 +441,9 @@ once after restoring the best dev state.
   dev checkpoint; browser controls act on the optimizer, not on test data.
 - Energy-balanced fine-tuning evaluates the source checkpoint first, then keeps
   the lowest dev mean L2; test is read only after the best state is restored.
+- Lightweight refiner runs freeze the full base model, train only the zero-init
+  output refiner, select on dev, and evaluate test once after restoring the
+  best state.
 - Burgers derivative refiner: at most 2% dev L2 increase; lowest dev residual.
 - Advection output refiner: at most 30% dev L2 increase; lowest dev residual.
 - External evaluations use frozen weights and perform no test-time tuning.
@@ -447,6 +479,9 @@ once after restoring the best dev state.
 - `analysis_plots_clean/pinn_weight_sweep.png`
 - `analysis_plots_clean/pinn_weight_sweep.json`
 - `analysis_plots_clean/make_pinn_weight_sweep.py`
+- `analysis_plots_clean/refiner_three_seed.png`
+- `analysis_plots_clean/refiner_three_seed.json`
+- `analysis_plots_clean/make_refiner_three_seed_figure.py`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

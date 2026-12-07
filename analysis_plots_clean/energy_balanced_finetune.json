@@ -124,5 +124,11 @@
     "summary_file": "analysis_plots_clean/pinn_weight_sweep.json",
     "best_l2_run": "weight_task20_pde20_500",
     "balanced_run": "weight_task20_pde100_500"
+  },
+  "downstream_refiner_three_seed": {
+    "summary_file": "analysis_plots_clean/refiner_three_seed.json",
+    "test_mean_l2": 0.01834691533197959,
+    "test_pde_rms": 0.7157514293988546,
+    "parameter_count": 501116
   }
 }

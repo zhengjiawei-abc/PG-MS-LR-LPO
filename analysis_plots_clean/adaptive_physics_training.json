@@ -259,5 +259,19 @@
       "pde_rms": 0.7574509680271149
     },
     "note": "Weight sweep confirms a tradeoff between L2 and PDE RMS; see pinn_weight_sweep.json."
+  },
+  "downstream_refiner_three_seed": {
+    "summary_file": "analysis_plots_clean/refiner_three_seed.json",
+    "test_mean_l2": {
+      "mean": 0.01834691533197959,
+      "std": 1.1438869132916583e-05
+    },
+    "test_pde_rms": {
+      "mean": 0.7157514293988546,
+      "std": 0.0007596432659775343
+    },
+    "parameter_count": 501116,
+    "refiner_parameters": 1697,
+    "note": "Current best structural extension; point estimate L2 below FNO but not statistically significant."
   }
 }

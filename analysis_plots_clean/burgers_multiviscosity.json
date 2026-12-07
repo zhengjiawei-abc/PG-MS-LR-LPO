@@ -272,7 +272,7 @@
     "nu0.1_test_l2": 0.03118484653532505,
     "best_dev_score": 0.02934863604605198
   },
-  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized latent FiLM conditioner, low-learning-rate refinement, and an initial-condition constraint reach a test mean of 0.021842. Adding 96 parameters of viscosity-conditioned spectral-mode gain inside the latent spectral mixer and adapting the full model reduces test L2 to 0.021940 on Nu=0.01 and 0.020626 on Nu=0.1, averaging 0.021283. The jointly conditioned FNO remains better on the unified average at 0.018383, while PG retains a 26.3% advantage on Nu=0.01 and FNO has a 66.1% advantage on Nu=0.1. A single-viscosity specialized FNO remains about 7.0 times better than spectral-gain PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient; larger decoder grids, more rollout steps, output residual heads, initial-field blending, and smoothing all failed under dev selection. Two live Web-controlled 500-step runs reach test mean 0.021189 with a spread of 2.2e-7 and mean PDE RMS 0.75602, a 0.43% / 0.65% improvement over the source spectral-gain model. This confirms a small, repeatable training-time gain, but the unified Conditional FNO mean of 0.018383 remains 13.2% lower. Two further live continuations (1000 steps at 1e-7, 500 steps at 2e-7) failed to beat the v3 dev best of 0.0206464; the selected checkpoint remains v3. Energy-balanced MSE fine-tuning followed by Nu=0.35/0.65 task reweighting reduces test mean L2 to 0.020211 (Nu=0.01 0.021459, Nu=0.1 0.018963), 4.62% below v3; the shared evaluator gives 0.020205 and PDE RMS 0.75685. Conditional FNO remains 9.05% lower on the unified mean, so the objective correction narrows but does not close the architecture gap. PINN weight sweep: task 0.20/0.80 + PDE 2e-5 gives the lowest test L2 0.020107 (PDE RMS 0.75809); PDE 1e-4 gives the balanced point 0.020128/0.75745. All sweep PDE RMS values remain above v3 0.75596, so weight tuning improves L2 but not the physical residual floor.",
+  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized latent FiLM conditioner, low-learning-rate refinement, and an initial-condition constraint reach a test mean of 0.021842. Adding 96 parameters of viscosity-conditioned spectral-mode gain inside the latent spectral mixer and adapting the full model reduces test L2 to 0.021940 on Nu=0.01 and 0.020626 on Nu=0.1, averaging 0.021283. The jointly conditioned FNO remains better on the unified average at 0.018383, while PG retains a 26.3% advantage on Nu=0.01 and FNO has a 66.1% advantage on Nu=0.1. A single-viscosity specialized FNO remains about 7.0 times better than spectral-gain PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient; larger decoder grids, more rollout steps, output residual heads, initial-field blending, and smoothing all failed under dev selection. Two live Web-controlled 500-step runs reach test mean 0.021189 with a spread of 2.2e-7 and mean PDE RMS 0.75602, a 0.43% / 0.65% improvement over the source spectral-gain model. This confirms a small, repeatable training-time gain, but the unified Conditional FNO mean of 0.018383 remains 13.2% lower. Two further live continuations (1000 steps at 1e-7, 500 steps at 2e-7) failed to beat the v3 dev best of 0.0206464; the selected checkpoint remains v3. Energy-balanced MSE fine-tuning followed by Nu=0.35/0.65 task reweighting reduces test mean L2 to 0.020211 (Nu=0.01 0.021459, Nu=0.1 0.018963), 4.62% below v3; the shared evaluator gives 0.020205 and PDE RMS 0.75685. Conditional FNO remains 9.05% lower on the unified mean, so the objective correction narrows but does not close the architecture gap. PINN weight sweep: task 0.20/0.80 + PDE 2e-5 gives the lowest test L2 0.020107 (PDE RMS 0.75809); PDE 1e-4 gives the balanced point 0.020128/0.75745. All sweep PDE RMS values remain above v3 0.75596, so weight tuning improves L2 but not the physical residual floor. A frozen-base, 1,697-parameter output PDE refiner reaches a three-seed test mean of 0.018347 +/- 0.000011 and PDE RMS 0.71575 +/- 0.00076 at 501,116 total parameters. The L2 point estimate is 0.20% below Conditional FNO (0.018383 +/- 0.000233), but Welch p=0.815 is not statistically significant; FNO remains much better on Nu=0.1, while PG is better on Nu=0.01. The refiner reduces PDE RMS by 5.3% relative to v3.",
   "energy_balanced_finetune": {
     "task": "Energy-balanced MSE fine-tuning from the live adaptive PG checkpoint",
     "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
@@ -540,5 +540,87 @@
       "test_pde_rms": 0.7572936415672302
     },
     "conclusion": "Task weighting at 0.20/0.80 gives the best L2 boundary; adding PDE weight 2e-5 reaches 0.020107 but PDE RMS rises to 0.75809. PDE weight 1e-4 is a more balanced 0.020128/0.75745. All sweep PDE RMS values remain above v3 0.75596."
+  },
+  "refiner_three_seed": {
+    "task": "Three-seed lightweight output PDE refiner for Burgers multi-viscosity",
+    "base_checkpoint": "experiments/burgers_multiviscosity/weight_task20_pde20_500/model.pt",
+    "refiner": "zero-initialized Conv2d(3,32,1)+SiLU+Conv2d(32,1,7), 1697 trainable parameters",
+    "protocol": "frozen base; energy-balanced MSE + 1e-4 PDE residual, task weights 0.20/0.80; 1K at lr=1e-3 then 1K at lr=5e-4; dev selection; test read once",
+    "parameter_count": 501116,
+    "refiner_parameters": 1697,
+    "seeds": [
+      {
+        "id": "seed1",
+        "pair": "101/103",
+        "run": "refiner_task20_pde20_h32k7_2k",
+        "dev": 0.01793770305812359,
+        "test_l2": 0.018357887864112854,
+        "nu001": 0.01930159144103527,
+        "nu01": 0.017414184287190437,
+        "pde": 0.7153483331203461
+      },
+      {
+        "id": "seed2",
+        "pair": "131/137",
+        "run": "refiner_h32k7_s2_2k",
+        "dev": 0.017941649071872234,
+        "test_l2": 0.01833506114780903,
+        "nu001": 0.01929931715130806,
+        "nu01": 0.017370805144309998,
+        "pde": 0.7166276574134827
+      },
+      {
+        "id": "seed3",
+        "pair": "149/151",
+        "run": "refiner_h32k7_s3_2k",
+        "dev": 0.01794085744768381,
+        "test_l2": 0.018347796984016895,
+        "nu001": 0.01928936503827572,
+        "nu01": 0.017406228929758072,
+        "pde": 0.715278297662735
+      }
+    ],
+    "summary": {
+      "test_mean_l2": {
+        "mean": 0.01834691533197959,
+        "std": 1.1438869132916583e-05
+      },
+      "test_pde_rms": {
+        "mean": 0.7157514293988546,
+        "std": 0.0007596432659775343
+      },
+      "nu001_l2": {
+        "mean": 0.019296757876873016,
+        "std": 6.502587587652702e-06
+      },
+      "nu01_l2": {
+        "mean": 0.01739707278708617,
+        "std": 2.309358613839747e-05
+      }
+    },
+    "references": {
+      "pg_v3": {
+        "test_mean_l2": 0.021189412102103233,
+        "test_pde_rms": 0.75596484541893
+      },
+      "base_task20_pde20": {
+        "test_mean_l2": 0.02010723575949669,
+        "test_pde_rms": 0.7580875158309937
+      },
+      "conditional_fno": {
+        "test_mean_l2_mean": 0.01838280325321831,
+        "test_mean_l2_std": 0.0002328494039254389
+      }
+    },
+    "comparison": {
+      "fno_relative_l2_gap_of_pg_mean": -0.0019560738461666424,
+      "v3_l2_reduction": 0.1341470332648587,
+      "v3_pde_reduction": 0.05319482283305189,
+      "welch_t": -0.26663084209313864,
+      "welch_p": 0.8146213726171079,
+      "note": "The PG point estimate is 0.20% below FNO, but the difference is much smaller than FNO seed variance; this is not statistically significant at n=3."
+    },
+    "summary_file": "analysis_plots_clean/refiner_three_seed.json",
+    "figure": "analysis_plots_clean/refiner_three_seed.png"
   }
 }

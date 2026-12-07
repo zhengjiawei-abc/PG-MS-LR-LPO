@@ -107,5 +107,11 @@
     "note": "Task weighting lowers mean L2 but raises PDE RMS; 1e-4 PDE weight recovers some PDE RMS but is not the lowest."
   },
   "task_sweep_source": "experiments/burgers_multiviscosity/energy_balanced_taskweight_5k/model.pt",
-  "physics_sweep_source": "experiments/burgers_multiviscosity/weight_task20_500/model.pt"
+  "physics_sweep_source": "experiments/burgers_multiviscosity/weight_task20_500/model.pt",
+  "downstream_refiner_three_seed": {
+    "summary_file": "analysis_plots_clean/refiner_three_seed.json",
+    "test_mean_l2": 0.01834691533197959,
+    "test_pde_rms": 0.7157514293988546,
+    "parameter_count": 501116
+  }
 }

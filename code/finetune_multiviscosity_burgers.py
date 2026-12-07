@@ -189,9 +189,15 @@ def main() -> None:
     )
     parser.add_argument(
         "--train-scope",
-        choices=("all", "decoder", "spectral_gain"),
+        choices=("all", "decoder", "spectral_gain", "refiner"),
         default="all",
     )
+    parser.add_argument(
+        "--output-physics-refiner",
+        action="store_true",
+    )
+    parser.add_argument("--output-refiner-hidden", type=int, default=16)
+    parser.add_argument("--output-refiner-kernel", type=int, default=5)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--output-dir",
@@ -234,6 +240,9 @@ def main() -> None:
         args.viscosity_film_conditioning
     )
     operator["viscosity_spectral_gain"] = args.viscosity_spectral_gain
+    operator["grid_output_physics_refiner"] = args.output_physics_refiner
+    operator["grid_output_physics_refiner_hidden"] = args.output_refiner_hidden
+    operator["grid_output_physics_refiner_kernel"] = args.output_refiner_kernel
     if args.grid_length is not None:
         operator["grid_length"] = args.grid_length
     if args.rollout_steps is not None:
@@ -261,6 +270,15 @@ def main() -> None:
             if block.spectral.viscosity_gain is not None:
                 for parameter in block.spectral.viscosity_gain.parameters():
                     parameter.requires_grad = True
+    elif args.train_scope == "refiner":
+        if model.grid_output_physics_refiner is None:
+            raise ValueError(
+                "refiner scope requires --output-physics-refiner"
+            )
+        for parameter in model.parameters():
+            parameter.requires_grad = False
+        for parameter in model.grid_output_physics_refiner.parameters():
+            parameter.requires_grad = True
     teacher = None
     if args.distill_weight > 0 and args.nu001_weight > 0:
         teacher = CoordAttentionOperator(config).to(device).eval()
@@ -352,6 +370,8 @@ def main() -> None:
     model.train()
 
     for step in range(start_step, args.steps):
+        if args.train_scope == "refiner":
+            model.eval()
         optimizer.zero_grad(set_to_none=True)
         loss_sum = 0.0
         data_001_sum = 0.0
@@ -507,6 +527,9 @@ def main() -> None:
             "nu01_weight": args.nu01_weight,
             "selection": args.selection,
             "train_scope": args.train_scope,
+            "output_physics_refiner": args.output_physics_refiner,
+            "output_refiner_hidden": args.output_refiner_hidden,
+            "output_refiner_kernel": args.output_refiner_kernel,
             "nu01_data_dir": str(args.nu01_data_dir),
             "nu01_train_samples": args.nu01_train_samples,
             "grid_length": args.grid_length,

@@ -135,6 +135,12 @@ FIGURES = {
             "图 16. 任务权重与 PDE 物理权重对 test L2/PDE RMS 的权衡。",
         )
     ],
+    "### 5.16 轻量输出 PDE 修正器三 seed": [
+        (
+            ROOT / "analysis_plots_clean" / "refiner_three_seed.png",
+            "图 17. 轻量输出 PDE refiner 的三 seed L2、PDE RMS 及 FNO 参考。",
+        )
+    ],
 }
 
 
@@ -571,6 +577,7 @@ def markdown_story(
         "### 5.7 二维扩展结果",
         "### 5.9 PINO 对比",
         "### 5.15 PINN 权重扫描",
+        "### 5.16 轻量输出 PDE 修正器三 seed",
     }
 
     def flush_paragraph() -> None:
