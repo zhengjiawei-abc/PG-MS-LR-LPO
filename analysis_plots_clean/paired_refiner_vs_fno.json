@@ -1,0 +1,65 @@
+{
+  "protocol": {
+    "pg_runs": [
+      "refiner_task20_pde20_h32k7_2k",
+      "refiner_h32k7_s2_2k",
+      "refiner_h32k7_s3_2k"
+    ],
+    "fno_runs": [
+      "conditional_fno_s7_24k",
+      "conditional_fno_s11_24k",
+      "conditional_fno_s23_24k"
+    ],
+    "device": "cuda",
+    "metric": "per-sample relative L2, seed-averaged over three seeds",
+    "bootstrap": 20000
+  },
+  "nu0.01": {
+    "n": 1000,
+    "pg_mean": 0.019296757876873016,
+    "fno_mean": 0.02977529540657997,
+    "mean_difference": -0.01047853659838438,
+    "relative_difference": -0.351920485496521,
+    "paired_t": -25.84721565246582,
+    "paired_t_p": 0.0,
+    "wilcoxon_stat": 51356.0,
+    "wilcoxon_p": 0.0,
+    "bootstrap_95_ci": [
+      -0.011260587279684842,
+      -0.009687634324654937
+    ],
+    "holm_p": 0.0
+  },
+  "nu0.1": {
+    "n": 1000,
+    "pg_mean": 0.017397074028849602,
+    "fno_mean": 0.006991181522607803,
+    "mean_difference": 0.010405891574919224,
+    "relative_difference": 1.4884310960769653,
+    "paired_t": 27.032272338867188,
+    "paired_t_p": 0.0,
+    "wilcoxon_stat": 4.0,
+    "wilcoxon_p": 0.0,
+    "bootstrap_95_ci": [
+      0.00970795841421932,
+      0.011225953022949398
+    ],
+    "holm_p": 0.0
+  },
+  "unified": {
+    "n": 2000,
+    "pg_mean": 0.018346916884183884,
+    "fno_mean": 0.018383238464593887,
+    "mean_difference": -3.632259540609084e-05,
+    "relative_difference": -0.0019758539274334908,
+    "paired_t": -0.09973267465829849,
+    "paired_t_p": 0.9205665588378906,
+    "wilcoxon_stat": 998048.0,
+    "wilcoxon_p": 0.9243704676628113,
+    "bootstrap_95_ci": [
+      -0.0007416693901177496,
+      0.0006871545789181254
+    ],
+    "holm_p": 0.9205665588378906
+  }
+}

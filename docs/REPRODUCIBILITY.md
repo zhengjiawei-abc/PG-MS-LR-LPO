@@ -427,6 +427,18 @@ Three-seed result: test L2 `0.018347 ± 0.000011`, PDE RMS
 code\.venv\Scripts\python.exe analysis_plots_clean\make_refiner_three_seed_figure.py
 ```
 
+The same-test paired comparison between the three PG refiner seeds and the three
+Conditional FNO seeds can be rebuilt with:
+
+```powershell
+code\.venv\Scripts\python.exe analysis_plots_clean\paired_refiner_vs_fno.py
+```
+
+It computes seed-averaged per-sample relative L2, paired t-test, Wilcoxon, and
+a 20,000-sample bootstrap CI. Unified L2 is statistically indistinguishable
+from FNO (`p=0.921`, CI crosses zero), while `Nu=0.01` favors PG and `Nu=0.1`
+favors FNO.
+
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
 `metrics.json`, `training_dynamics_3d.html`, and the best checkpoint. The live
 trainer writes `metrics.json` and a checkpoint containing both weights and EMA
@@ -482,6 +494,8 @@ once after restoring the best dev state.
 - `analysis_plots_clean/refiner_three_seed.png`
 - `analysis_plots_clean/refiner_three_seed.json`
 - `analysis_plots_clean/make_refiner_three_seed_figure.py`
+- `analysis_plots_clean/paired_refiner_vs_fno.json`
+- `analysis_plots_clean/paired_refiner_vs_fno.py`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

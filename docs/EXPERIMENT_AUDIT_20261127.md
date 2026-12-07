@@ -307,6 +307,12 @@ Conditional FNO 的 L2 参考为 `0.018383 ± 0.000233`；PG 点估计低约 `0.
 约 `5.3%`。总参数 `501,116`，比 FNO 少 `2,193`。图和机器可读结果见
 `refiner_three_seed.png` 与 `refiner_three_seed.json`。
 
+同一 test 样本的 seed 平均误差配对检验给出统一 L2 差异 `-3.63e-5`，
+95% bootstrap CI `[-7.42e-4, 6.87e-4]`，配对 `p=0.921`，即统一平均与
+FNO 基本持平。分项仍显著：PG 在 `Nu=0.01` 低约 `35.2%`，FNO 在
+`Nu=0.1` 低约 `59.8%`（Wilcoxon `p<1e-3`）。因此 refiner 的可靠优势是
+PDE RMS，统一 L2 不能声明显著超越。结果见 `paired_refiner_vs_fno.json`。
+
 ### Advection 未见 β
 
 β=1 学到的输出修正器零样本迁移到其他官方 β，不重新训练：

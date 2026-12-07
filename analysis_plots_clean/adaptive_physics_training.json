@@ -272,6 +272,11 @@
     },
     "parameter_count": 501116,
     "refiner_parameters": 1697,
-    "note": "Current best structural extension; point estimate L2 below FNO but not statistically significant."
+    "note": "Current best structural extension; point estimate L2 below FNO but not statistically significant.",
+    "paired_unified_p": 0.9205665588378906,
+    "paired_unified_ci": [
+      -0.0007416693901177496,
+      0.0006871545789181254
+    ]
   }
 }
