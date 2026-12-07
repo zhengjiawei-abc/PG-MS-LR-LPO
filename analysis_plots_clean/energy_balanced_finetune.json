@@ -4,6 +4,10 @@
   "selection": "lowest dev mean relative L2; test evaluated after selection",
   "loss": "energy_balanced_mse",
   "parameter_count": 499419,
+  "last_stage_task_weights": {
+    "nu0.01": 0.35,
+    "nu0.1": 0.65
+  },
   "baseline_v3": {
     "dev_mean_l2": 0.020646413788199425,
     "test": {
@@ -22,7 +26,9 @@
       "test_nu0.01_l2": 0.021665383130311966,
       "test_nu0.1_l2": 0.019782979041337967,
       "test_mean_l2": 0.020724181085824966,
-      "training_seconds": 543.1716108322144
+      "training_seconds": 543.1716108322144,
+      "nu001_weight": 0.5,
+      "nu01_weight": 0.5
     },
     {
       "run": "energy_balanced_ft_2k",
@@ -33,7 +39,9 @@
       "test_nu0.01_l2": 0.021535269916057587,
       "test_nu0.1_l2": 0.019413884729146957,
       "test_mean_l2": 0.020474577322602272,
-      "training_seconds": 551.8547179698944
+      "training_seconds": 551.8547179698944,
+      "nu001_weight": 0.5,
+      "nu01_weight": 0.5
     },
     {
       "run": "energy_balanced_ft_3k",
@@ -44,7 +52,9 @@
       "test_nu0.01_l2": 0.02151273936033249,
       "test_nu0.1_l2": 0.019191909581422806,
       "test_mean_l2": 0.020352324470877647,
-      "training_seconds": 400.2232949733734
+      "training_seconds": 400.2232949733734,
+      "nu001_weight": 0.5,
+      "nu01_weight": 0.5
     },
     {
       "run": "energy_balanced_ft_4k",
@@ -55,31 +65,48 @@
       "test_nu0.01_l2": 0.021471325308084488,
       "test_nu0.1_l2": 0.01910284534096718,
       "test_mean_l2": 0.020287085324525833,
-      "training_seconds": 345.49156045913696
+      "training_seconds": 345.49156045913696,
+      "nu001_weight": 0.5,
+      "nu01_weight": 0.5
+    },
+    {
+      "run": "energy_balanced_taskweight_5k",
+      "steps": 500,
+      "learning_rate": 5e-07,
+      "best_step": 500,
+      "dev_mean_l2": 0.019769382663071156,
+      "test_nu0.01_l2": 0.02145935781300068,
+      "test_nu0.1_l2": 0.0189632810652256,
+      "test_mean_l2": 0.02021131943911314,
+      "training_seconds": 303.8042814731598,
+      "nu001_weight": 0.35,
+      "nu01_weight": 0.65
     }
   ],
   "selected": {
-    "run": "energy_balanced_ft_4k",
-    "steps": 1000,
+    "run": "energy_balanced_taskweight_5k",
+    "steps": 500,
     "learning_rate": 5e-07,
-    "best_step": 800,
-    "dev_mean_l2": 0.01984133943915367,
-    "test_nu0.01_l2": 0.021471325308084488,
-    "test_nu0.1_l2": 0.01910284534096718,
-    "test_mean_l2": 0.020287085324525833,
-    "training_seconds": 345.49156045913696
+    "best_step": 500,
+    "dev_mean_l2": 0.019769382663071156,
+    "test_nu0.01_l2": 0.02145935781300068,
+    "test_nu0.1_l2": 0.0189632810652256,
+    "test_mean_l2": 0.02021131943911314,
+    "training_seconds": 303.8042814731598,
+    "nu001_weight": 0.35,
+    "nu01_weight": 0.65
   },
   "standard_evaluator_test": {
-    "nu0.01": 0.021479006856679916,
-    "nu0.1": 0.019101165235042572,
-    "mean": 0.020290086045861244
+    "nu0.01": 0.021461183205246925,
+    "nu0.1": 0.018949253484606743,
+    "mean": 0.020205218344926834
   },
   "standard_evaluator_pde_rms": {
-    "nu0.01": 0.5825138688087463,
-    "nu0.1": 0.9307827353477478,
-    "mean": 0.7566483020782471
+    "nu0.01": 0.5830321907997131,
+    "nu0.1": 0.9306671619415283,
+    "mean": 0.7568496763706207
   },
-  "evaluator_note": "The training script reports 0.020287; the shared adaptive evaluator reports 0.020290 on the same test split.",
+  "evaluator_note": "The training script reports 0.020211; the shared adaptive evaluator reports 0.020205 on the same test split.",
   "conditional_fno": {
     "test": {
       "nu0.01": 0.02977506498219166,
@@ -88,9 +115,9 @@
     }
   },
   "improvement_over_v3": {
-    "test_mean_l2_reduction": 0.04258385146456406,
-    "nu0.01_l2_reduction": 0.018749962226317432,
-    "nu0.1_l2_reduction": 0.06802748473991356
+    "test_mean_l2_reduction": 0.04615949976700907,
+    "nu0.01_l2_reduction": 0.019296882587987993,
+    "nu0.1_l2_reduction": 0.07483642166955447
   },
-  "conditional_fno_relative_gap": 0.09386671573788687
+  "conditional_fno_relative_gap": 0.09046990679669668
 }

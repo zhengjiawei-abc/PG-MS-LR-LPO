@@ -15,6 +15,7 @@ STAGES = [
     ("FT-2K", "energy_balanced_ft_2k"),
     ("FT-3K", "energy_balanced_ft_3k"),
     ("FT-4K", "energy_balanced_ft_4k"),
+    ("FT-5K", "energy_balanced_taskweight_5k"),
 ]
 V3_TEST = {
     "nu0.01": 0.021881604567170143,
@@ -28,14 +29,14 @@ FNO_TEST = {
     "mean": 0.01838280325321831,
 }
 STANDARD_EVAL_TEST = {
-    "nu0.01": 0.021479006856679916,
-    "nu0.1": 0.019101165235042572,
-    "mean": 0.020290086045861244,
+    "nu0.01": 0.021461183205246925,
+    "nu0.1": 0.018949253484606743,
+    "mean": 0.020205218344926834,
 }
 STANDARD_EVAL_PDE = {
-    "nu0.01": 0.5825138688087463,
-    "nu0.1": 0.9307827353477478,
-    "mean": 0.7566483020782471,
+    "nu0.01": 0.5830321907997131,
+    "nu0.1": 0.9306671619415283,
+    "mean": 0.7568496763706207,
 }
 
 
@@ -58,6 +59,8 @@ def load_stage(directory: str) -> dict:
         "test_nu0.1_l2": data["test"]["nu0.1_l2"],
         "test_mean_l2": data["test"]["score"],
         "training_seconds": data["training_seconds"],
+        "nu001_weight": data["config"]["nu001_weight"],
+        "nu01_weight": data["config"]["nu01_weight"],
     }
 
 
@@ -72,6 +75,10 @@ def main() -> None:
         "selection": "lowest dev mean relative L2; test evaluated after selection",
         "loss": "energy_balanced_mse",
         "parameter_count": 499419,
+        "last_stage_task_weights": {
+            "nu0.01": selected["nu001_weight"],
+            "nu0.1": selected["nu01_weight"],
+        },
         "baseline_v3": {
             "dev_mean_l2": V3_DEV,
             "test": V3_TEST,
@@ -81,8 +88,8 @@ def main() -> None:
         "standard_evaluator_test": STANDARD_EVAL_TEST,
         "standard_evaluator_pde_rms": STANDARD_EVAL_PDE,
         "evaluator_note": (
-            "The training script reports 0.020287; the shared adaptive evaluator "
-            "reports 0.020290 on the same test split."
+            "The training script reports 0.020211; the shared adaptive evaluator "
+            "reports 0.020205 on the same test split."
         ),
         "conditional_fno": {"test": FNO_TEST},
         "improvement_over_v3": {
@@ -220,7 +227,7 @@ def main() -> None:
     ax.legend(frameon=False, fontsize=7.7, loc="upper left", ncol=1)
 
     fig.suptitle(
-        "Energy-balanced fine-tuning of PG-MS-LR-LPO (499,419 parameters)",
+        "Energy-balanced fine-tuning and task reweighting (499,419 parameters)",
         fontsize=12,
         fontweight="bold",
         y=1.01,
@@ -228,7 +235,7 @@ def main() -> None:
     fig.text(
         0.99,
         0.01,
-        "Test is read after dev selection; values are not used for checkpoint choice.",
+        "FT-5K uses Nu=0.01:0.1 = 0.35:0.65. Test is read after dev selection; values are not used for checkpoint choice.",
         ha="right",
         fontsize=7,
         color="#64748B",

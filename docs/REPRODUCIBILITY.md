@@ -364,12 +364,14 @@ The next three stages use the same flags with:
 FT-2K: source=energy_balanced_ft_1k, lr=2e-6, seed=11
 FT-3K: source=energy_balanced_ft_2k, lr=1e-6, seed=23
 FT-4K: source=energy_balanced_ft_3k, lr=5e-7, seed=31
+FT-5K: source=energy_balanced_ft_4k, lr=5e-7, seed=43,
+       nu001-weight=0.35, nu01-weight=0.65
 ```
 
 Each stage selects on dev and evaluates test once. The best selected dev score is
-`0.019841`; test is `0.020287` in the training script and `0.020290` in the
-shared evaluator, with PDE RMS `0.75665`. The summary and figure can be rebuilt
-with:
+`0.019769`; test is `0.020211` in the training script and `0.020205` in the
+shared evaluator, with PDE RMS `0.75685`. A further 500-step run at `2.5e-7`
+did not beat this dev score. The summary and figure can be rebuilt with:
 
 ```powershell
 code\.venv\Scripts\python.exe analysis_plots_clean\make_energy_balanced_figure.py

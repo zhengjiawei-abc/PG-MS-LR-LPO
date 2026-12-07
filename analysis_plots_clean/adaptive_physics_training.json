@@ -240,10 +240,10 @@
   "downstream_energy_balanced_finetune": {
     "summary_file": "analysis_plots_clean/energy_balanced_finetune.json",
     "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
-    "selected_test_mean_l2": 0.020287085324525833,
-    "selected_test_pde_rms": 0.7566483020782471,
-    "improvement_over_v3_test_mean_l2": 0.04258385146456406,
-    "conditional_fno_relative_gap": 0.09386671573788687,
-    "note": "Network and parameter count unchanged; this objective-aligned fine-tune is the current best Burgers checkpoint."
+    "selected_test_mean_l2": 0.02021131943911314,
+    "selected_test_pde_rms": 0.7568496763706207,
+    "improvement_over_v3_test_mean_l2": 0.04615949976700907,
+    "conditional_fno_relative_gap": 0.09046990679669668,
+    "note": "Network and parameter count unchanged; energy-balanced MSE plus 0.35/0.65 task reweighting is the current best Burgers checkpoint."
   }
 }
