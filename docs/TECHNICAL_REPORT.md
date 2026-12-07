@@ -706,6 +706,11 @@ PG 更低约 `35.7%`，`Nu=0.1` FNO 更低约 `59.8%`（Wilcoxon `p<1e-3`）。
 这说明 refiner 的稳健收益主要是 PDE RMS，而统一 L2 不是统计显著超越。
 配对结果见 `analysis_plots_clean/paired_refiner_vs_fno.json`。
 
+另外测试了显式粘度条件 refiner：在输入中增加零初始化 `tanh` gate 控制的
+`log(nu/NU)` 通道。其 test L2/PDE RMS 为 `0.018317 / 0.71941`，均差于共享
+h64 refiner 的 `0.018264 / 0.71661`，因此不纳入主模型；代码保留为可选
+`--output-refiner-viscosity` 实验开关，默认关闭。
+
 ## 6. 参数反演与可辨识性
 
 无先验地从轨迹估计 β 时，周期离散平移存在速度混叠。当前时间步长和空间网格下：

@@ -142,5 +142,13 @@
       "holm_p": 0.7442883849143982
     },
     "conclusion": "Unified L2 is statistically indistinguishable from FNO; PG is significantly better on Nu=0.01 and FNO is significantly better on Nu=0.1. The PDE RMS improvement remains."
+  },
+  "rejected_viscosity_refiner": {
+    "parameter_count": 502877,
+    "refiner_parameters": 3458,
+    "test_l2": 0.01831729058176279,
+    "test_pde_rms": 0.7194094955921173,
+    "dev_l2": 0.01792159117758274,
+    "note": "Explicit viscosity-conditioned refiner with a zero-initialized tanh gate; worse L2 and PDE than the shared h64 refiner, rejected."
   }
 }

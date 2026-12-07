@@ -713,6 +713,8 @@ python code/run_pg_advection_output_refiner_queue.py \
   比 FNO 低约 `0.65%`，但 seed 检验 `p=0.471`、同样本配对检验 `p=0.744`，
   不能称为统计显著超越；PDE RMS 比 v3 低约 `5.2%`。总参数 `502,812`，
   仍少于参数匹配 FNO 的 `503,309`。
+- 给 refiner 增加显式粘度 gate 的版本 test L2/PDE RMS 为
+  `0.018317 / 0.71941`，差于共享 h64 refiner，因此默认关闭，只保留为可选实验开关。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

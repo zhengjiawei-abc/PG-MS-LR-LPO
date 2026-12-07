@@ -313,6 +313,10 @@ FNO 基本持平。分项仍显著：PG 在 `Nu=0.01` 低约 `35.7%`，FNO 在
 `Nu=0.1` 低约 `59.8%`（Wilcoxon `p<1e-3`）。因此 refiner 的可靠优势是
 PDE RMS，统一 L2 不能声明显著超越。结果见 `paired_refiner_vs_fno.json`。
 
+显式粘度条件 refiner 也做了测试：在输入中增加零初始化 `tanh` gate 控制的
+`log(nu/NU)` 通道。其 test L2/PDE RMS 为 `0.018317 / 0.71941`，差于共享
+h64 refiner 的 `0.018264 / 0.71661`，因此未进入主模型；可选开关默认关闭。
+
 ### Advection 未见 β
 
 β=1 学到的输出修正器零样本迁移到其他官方 β，不重新训练：

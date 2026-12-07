@@ -198,6 +198,10 @@ def main() -> None:
     )
     parser.add_argument("--output-refiner-hidden", type=int, default=16)
     parser.add_argument("--output-refiner-kernel", type=int, default=5)
+    parser.add_argument(
+        "--output-refiner-viscosity",
+        action="store_true",
+    )
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--output-dir",
@@ -243,6 +247,7 @@ def main() -> None:
     operator["grid_output_physics_refiner"] = args.output_physics_refiner
     operator["grid_output_physics_refiner_hidden"] = args.output_refiner_hidden
     operator["grid_output_physics_refiner_kernel"] = args.output_refiner_kernel
+    operator["grid_output_refiner_viscosity"] = args.output_refiner_viscosity
     if args.grid_length is not None:
         operator["grid_length"] = args.grid_length
     if args.rollout_steps is not None:
@@ -279,6 +284,8 @@ def main() -> None:
             parameter.requires_grad = False
         for parameter in model.grid_output_physics_refiner.parameters():
             parameter.requires_grad = True
+        if model.output_refiner_viscosity_scale is not None:
+            model.output_refiner_viscosity_scale.requires_grad = True
     teacher = None
     if args.distill_weight > 0 and args.nu001_weight > 0:
         teacher = CoordAttentionOperator(config).to(device).eval()
@@ -530,6 +537,7 @@ def main() -> None:
             "output_physics_refiner": args.output_physics_refiner,
             "output_refiner_hidden": args.output_refiner_hidden,
             "output_refiner_kernel": args.output_refiner_kernel,
+            "output_refiner_viscosity": args.output_refiner_viscosity,
             "nu01_data_dir": str(args.nu01_data_dir),
             "nu01_train_samples": args.nu01_train_samples,
             "grid_length": args.grid_length,

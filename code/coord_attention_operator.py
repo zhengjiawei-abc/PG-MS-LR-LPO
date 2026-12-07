@@ -66,6 +66,7 @@ class OperatorConfig:
     grid_output_physics_refiner: bool = False
     grid_output_physics_refiner_hidden: int = 0
     grid_output_physics_refiner_kernel: int = 5
+    grid_output_refiner_viscosity: bool = False
     viscosity_conditioning: bool = False
     viscosity_film_conditioning: bool = False
     viscosity_spectral_gain: bool = False
@@ -669,7 +670,7 @@ class CoordAttentionOperator(nn.Module):
         self.grid_output_physics_refiner = (
             nn.Sequential(
                 nn.Conv2d(
-                    3,
+                    4 if cfg.grid_output_refiner_viscosity else 3,
                     cfg.grid_output_physics_refiner_hidden,
                     1,
                 ),
@@ -690,6 +691,11 @@ class CoordAttentionOperator(nn.Module):
                 self.grid_output_physics_refiner[-1].weight
             )
             nn.init.zeros_(self.grid_output_physics_refiner[-1].bias)
+        self.output_refiner_viscosity_scale = (
+            nn.Parameter(torch.zeros(1))
+            if cfg.grid_output_refiner_viscosity
+            else None
+        )
         self.viscosity_embedding = (
             nn.Linear(2, cfg.d_model)
             if cfg.viscosity_conditioning
@@ -842,7 +848,7 @@ class CoordAttentionOperator(nn.Module):
         velocity = self.cfg.grid_transport_velocity
         if velocity == 0.0:
             return self._apply_initial_condition(
-                self._apply_output_physics_refiner(field),
+                self._apply_output_physics_refiner(field, viscosity),
                 u0,
             )
         source = u0.unsqueeze(-1).expand(-1, -1, NT)
@@ -863,7 +869,8 @@ class CoordAttentionOperator(nn.Module):
             ).squeeze(1)
         return self._apply_initial_condition(
             self._apply_output_physics_refiner(
-                transport + blend * residual
+                transport + blend * residual,
+                viscosity,
             ),
             u0,
         )
@@ -880,6 +887,7 @@ class CoordAttentionOperator(nn.Module):
     def _apply_output_physics_refiner(
         self,
         field: torch.Tensor,
+        viscosity: torch.Tensor | None = None,
     ) -> torch.Tensor:
         if self.grid_output_physics_refiner is None:
             return field
@@ -888,6 +896,37 @@ class CoordAttentionOperator(nn.Module):
             self.cfg.grid_physics_equation,
             self.cfg.grid_physics_beta,
         )
+        if self.cfg.grid_output_refiner_viscosity:
+            if viscosity is None:
+                viscosity = torch.full(
+                    (field.size(0),),
+                    NU,
+                    device=field.device,
+                    dtype=field.dtype,
+                )
+            log_ratio = torch.log(viscosity / NU).view(
+                field.size(0),
+                1,
+                1,
+                1,
+            )
+            scale = torch.tanh(self.output_refiner_viscosity_scale)
+            viscosity_channel = scale * (log_ratio / 4.0).clamp(
+                -1.0,
+                1.0,
+            )
+            features = torch.cat(
+                [
+                    features,
+                    viscosity_channel.expand(
+                        field.size(0),
+                        1,
+                        field.size(1),
+                        field.size(2),
+                    ),
+                ],
+                dim=1,
+            )
         return field + self.grid_output_physics_refiner(
             features
         ).squeeze(1)
