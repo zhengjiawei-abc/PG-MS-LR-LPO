@@ -67,7 +67,7 @@ def main() -> None:
         label="Conditional FNO mean",
     )
     ax.set_xlim(-0.4, positions[-1] + 0.4)
-    ax.set_ylim(0.01830, 0.01842)
+    ax.set_ylim(0.01755, 0.01845)
     ax.set_xticks(positions, labels)
     ax.set_ylabel("Test mean L2")
     ax.set_title("(a) Unified L2: point estimate vs FNO")
@@ -76,7 +76,7 @@ def main() -> None:
     ax.text(
         0.02,
         0.96,
-        "FNO mean ± std: 0.018383 ± 0.000233; Welch p = 0.471",
+        "FNO mean ± std: 0.018383 ± 0.000233; seed p = 0.039; paired p = 0.080",
         transform=ax.transAxes,
         fontsize=7.2,
         color="#64748B",

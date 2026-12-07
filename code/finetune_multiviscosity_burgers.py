@@ -202,6 +202,7 @@ def main() -> None:
         "--output-refiner-viscosity",
         action="store_true",
     )
+    parser.add_argument("--output-refiner-experts", type=int, default=1)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument(
         "--output-dir",
@@ -248,6 +249,7 @@ def main() -> None:
     operator["grid_output_physics_refiner_hidden"] = args.output_refiner_hidden
     operator["grid_output_physics_refiner_kernel"] = args.output_refiner_kernel
     operator["grid_output_refiner_viscosity"] = args.output_refiner_viscosity
+    operator["grid_output_refiner_experts"] = args.output_refiner_experts
     if args.grid_length is not None:
         operator["grid_length"] = args.grid_length
     if args.rollout_steps is not None:
@@ -276,14 +278,22 @@ def main() -> None:
                 for parameter in block.spectral.viscosity_gain.parameters():
                     parameter.requires_grad = True
     elif args.train_scope == "refiner":
-        if model.grid_output_physics_refiner is None:
+        if (
+            model.grid_output_physics_refiner is None
+            and model.grid_output_physics_refiner_experts is None
+        ):
             raise ValueError(
                 "refiner scope requires --output-physics-refiner"
             )
         for parameter in model.parameters():
             parameter.requires_grad = False
-        for parameter in model.grid_output_physics_refiner.parameters():
-            parameter.requires_grad = True
+        if model.grid_output_physics_refiner is not None:
+            for parameter in model.grid_output_physics_refiner.parameters():
+                parameter.requires_grad = True
+        if model.grid_output_physics_refiner_experts is not None:
+            for refiner in model.grid_output_physics_refiner_experts:
+                for parameter in refiner.parameters():
+                    parameter.requires_grad = True
         if model.output_refiner_viscosity_scale is not None:
             model.output_refiner_viscosity_scale.requires_grad = True
     teacher = None
@@ -538,6 +548,7 @@ def main() -> None:
             "output_refiner_hidden": args.output_refiner_hidden,
             "output_refiner_kernel": args.output_refiner_kernel,
             "output_refiner_viscosity": args.output_refiner_viscosity,
+            "output_refiner_experts": args.output_refiner_experts,
             "nu01_data_dir": str(args.nu01_data_dir),
             "nu01_train_samples": args.nu01_train_samples,
             "grid_length": args.grid_length,

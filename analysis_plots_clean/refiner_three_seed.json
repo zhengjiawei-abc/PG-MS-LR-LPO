@@ -1,58 +1,58 @@
 {
-  "task": "Three-seed lightweight output PDE refiner for Burgers multi-viscosity",
+  "task": "Three-seed two-expert lightweight output PDE refiner for Burgers multi-viscosity",
   "base_checkpoint": "experiments/burgers_multiviscosity/weight_task20_pde20_500/model.pt",
-  "refiner": "zero-initialized Conv2d(3,64,1)+SiLU+Conv2d(64,1,7), 3393 trainable parameters",
+  "refiner": "two experts, each Conv2d(3,32,1)+SiLU+Conv2d(32,1,7), 3394 trainable parameters",
   "protocol": "frozen base; energy-balanced MSE + 1e-4 PDE residual, task weights 0.20/0.80; 1K at lr=1e-3 then 1K at lr=5e-4; dev selection; test read once",
-  "parameter_count": 502812,
-  "refiner_parameters": 3393,
+  "parameter_count": 502813,
+  "refiner_parameters": 3394,
   "seeds": [
     {
       "id": "seed1",
-      "pair": "161/163",
-      "run": "refiner_h64k7_s1_2k",
-      "dev": 0.017863402143120766,
-      "test_l2": 0.018276652321219444,
-      "nu001": 0.01911725290119648,
-      "nu01": 0.01743605174124241,
-      "pde": 0.7158000469207764
+      "pair": "199/211",
+      "run": "refiner_h32x2k7_s1_2k",
+      "dev": 0.017317866906523705,
+      "test_l2": 0.01773225422948599,
+      "nu001": 0.018305419012904167,
+      "nu01": 0.01715908944606781,
+      "pde": 0.7136561572551727
     },
     {
       "id": "seed2",
-      "pair": "167/169",
-      "run": "refiner_h64k7_s2_2k",
-      "dev": 0.01781759411096573,
-      "test_l2": 0.01824828889220953,
-      "nu001": 0.01912429742515087,
-      "nu01": 0.01737228035926819,
-      "pde": 0.7163917422294617
+      "pair": "223/227",
+      "run": "refiner_h32x2k7_s2_2k",
+      "dev": 0.01737277489155531,
+      "test_l2": 0.017777849920094013,
+      "nu001": 0.01841406337916851,
+      "nu01": 0.017141636461019516,
+      "pde": 0.713466227054596
     },
     {
       "id": "seed3",
-      "pair": "173/179",
-      "run": "refiner_h64k7_s3_2k",
-      "dev": 0.017839519307017326,
-      "test_l2": 0.018267386592924595,
-      "nu001": 0.0191592276096344,
-      "nu01": 0.01737554557621479,
-      "pde": 0.7176377773284912
+      "pair": "229/233",
+      "run": "refiner_h32x2k7_s3_2k",
+      "dev": 0.017320791259407997,
+      "test_l2": 0.017712119035422802,
+      "nu001": 0.01824713684618473,
+      "nu01": 0.017177101224660873,
+      "pde": 0.7165104746818542
     }
   ],
   "summary": {
     "test_mean_l2": {
-      "mean": 0.018264109268784523,
-      "std": 1.446294114070291e-05
+      "mean": 0.017740741061667602,
+      "std": 3.367724811017314e-05
     },
     "test_pde_rms": {
-      "mean": 0.7166098554929098,
-      "std": 0.0009380795859781408
+      "mean": 0.714544286330541,
+      "std": 0.0017054151532406381
     },
     "nu001_l2": {
-      "mean": 0.01913359264532725,
-      "std": 2.2478208907909252e-05
+      "mean": 0.018322206412752468,
+      "std": 8.472000618948468e-05
     },
     "nu01_l2": {
-      "mean": 0.017394625892241795,
-      "std": 3.591296610547894e-05
+      "mean": 0.017159275710582733,
+      "std": 1.7733115515511552e-05
     }
   },
   "references": {
@@ -70,19 +70,19 @@
     }
   },
   "comparison": {
-    "fno_relative_l2_gap_of_pg_mean": -0.006498755711927835,
-    "v3_l2_reduction": 0.13805493136019326,
-    "v3_pde_reduction": 0.05205928577831032,
-    "note": "The PG point estimate is 0.65% below FNO, but the paired test remains non-significant.",
-    "seed_level_welch_p": 0.4705433446257789
+    "fno_relative_l2_gap_of_pg_mean": -0.03619139636381995,
+    "v3_l2_reduction": 0.16275444659898422,
+    "v3_pde_reduction": 0.05479164717697312,
+    "seed_level_welch_p": 0.0387339502322622,
+    "note": "Two-expert refiner has a 3.5% lower L2 point estimate than FNO; seed-level Welch p=0.039, same-sample paired p=0.080."
   },
   "paired_refiner_vs_fno": {
     "summary_file": "analysis_plots_clean/paired_refiner_vs_fno.json",
     "protocol": {
       "pg_runs": [
-        "refiner_h64k7_s1_2k",
-        "refiner_h64k7_s2_2k",
-        "refiner_h64k7_s3_2k"
+        "refiner_h32x2k7_s1_2k",
+        "refiner_h32x2k7_s2_2k",
+        "refiner_h32x2k7_s3_2k"
       ],
       "fno_runs": [
         "conditional_fno_s7_24k",
@@ -95,60 +95,52 @@
     },
     "nu0.01": {
       "n": 1000,
-      "pg_mean": 0.019133592024445534,
+      "pg_mean": 0.018322205170989037,
       "fno_mean": 0.02977529540657997,
-      "mean_difference": -0.010641701519489288,
-      "relative_difference": -0.3574003577232361,
-      "paired_t": -26.41814613342285,
+      "mean_difference": -0.011453088372945786,
+      "relative_difference": -0.38465070724487305,
+      "paired_t": -27.953336715698242,
       "paired_t_p": 0.0,
-      "wilcoxon_stat": 49230.0,
+      "wilcoxon_stat": 39517.0,
       "wilcoxon_p": 0.0,
       "bootstrap_95_ci": [
-        -0.011418152577243745,
-        -0.009857264463789761
+        -0.012246432597748935,
+        -0.010649434453807772
       ],
       "holm_p": 0.0
     },
     "nu0.1": {
       "n": 1000,
-      "pg_mean": 0.017394626513123512,
+      "pg_mean": 0.017159275710582733,
       "fno_mean": 0.006991181522607803,
-      "mean_difference": 0.010403444059193134,
-      "relative_difference": 1.4880809783935547,
-      "paired_t": 26.884788513183594,
+      "mean_difference": 0.01016809418797493,
+      "relative_difference": 1.454417109489441,
+      "paired_t": 27.506811141967773,
       "paired_t_p": 0.0,
-      "wilcoxon_stat": 4.0,
+      "wilcoxon_stat": 15.0,
       "wilcoxon_p": 0.0,
       "bootstrap_95_ci": [
-        0.009703696961514652,
-        0.011228023678995669
+        0.009496320807375013,
+        0.01095113840419799
       ],
       "holm_p": 0.0
     },
     "unified": {
       "n": 2000,
-      "pg_mean": 0.018264111131429672,
+      "pg_mean": 0.01774073950946331,
       "fno_mean": 0.018383238464593887,
-      "mean_difference": -0.00011912870104424655,
-      "relative_difference": -0.0064802891574800014,
-      "paired_t": -0.32622480392456055,
-      "paired_t_p": 0.7442883849143982,
-      "wilcoxon_stat": 995828.0,
-      "wilcoxon_p": 0.8564633727073669,
+      "mean_difference": -0.0006424970342777669,
+      "relative_difference": -0.03495015576481819,
+      "paired_t": -1.7515435218811035,
+      "paired_t_p": 0.08000566810369492,
+      "wilcoxon_stat": 957469.0,
+      "wilcoxon_p": 0.09572165459394455,
       "bootstrap_95_ci": [
-        -0.0008276014690636657,
-        0.0006054003722965717
+        -0.0013623680948512628,
+        8.624123674962826e-05
       ],
-      "holm_p": 0.7442883849143982
+      "holm_p": 0.08000566810369492
     },
-    "conclusion": "Unified L2 is statistically indistinguishable from FNO; PG is significantly better on Nu=0.01 and FNO is significantly better on Nu=0.1. The PDE RMS improvement remains."
-  },
-  "rejected_viscosity_refiner": {
-    "parameter_count": 502877,
-    "refiner_parameters": 3458,
-    "test_l2": 0.01831729058176279,
-    "test_pde_rms": 0.7194094955921173,
-    "dev_l2": 0.01792159117758274,
-    "note": "Explicit viscosity-conditioned refiner with a zero-initialized tanh gate; worse L2 and PDE than the shared h64 refiner, rejected."
+    "conclusion": "Unified L2 point estimate is 3.5% below FNO; seed-level p=0.039, sample-paired p=0.080 (borderline). Per-viscosity effects remain opposite."
   }
 }

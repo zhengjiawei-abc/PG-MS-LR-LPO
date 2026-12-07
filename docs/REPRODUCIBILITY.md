@@ -404,24 +404,25 @@ Lightweight output PDE refiner, stage 1:
 code\.venv\Scripts\python.exe code\finetune_multiviscosity_burgers.py `
   --source-checkpoint experiments\burgers_multiviscosity\weight_task20_pde20_500\model.pt `
   --steps 1000 --batch-size 64 --grad-accum 4 --lr 0.001 `
-  --eval-every 100 --seed 161 --distill-weight 0 `
+  --eval-every 100 --seed 199 --distill-weight 0 `
   --nu001-weight 0.2 --nu01-weight 0.8 --physics-weight 0.0001 `
   --loss energy_balanced --train-scope refiner --output-physics-refiner `
-  --output-refiner-hidden 64 --output-refiner-kernel 7 `
+  --output-refiner-hidden 32 --output-refiner-kernel 7 `
+  --output-refiner-experts 2 `
   --viscosity-film-conditioning --viscosity-spectral-gain `
   --enforce-initial-condition `
-  --output-dir experiments\burgers_multiviscosity\refiner_h64k7_s1
+  --output-dir experiments\burgers_multiviscosity\refiner_h32x2k7_s1
 ```
 
 Stage 2 uses the stage-1 checkpoint as source, `--lr 0.0005`, the same flags,
-and seed 163. The two other seed pairs are `167/169` and `173/179`. The frozen
-base plus `3,393`-parameter refiner gives 502,812 parameters total. Each chain
+and seed 211. The two other seed pairs are `223/227` and `229/233`. The frozen
+base plus two `1,697`-parameter experts gives 502,813 parameters total. Each chain
 selects on dev and evaluates test once.
 
-Three-seed result: test L2 `0.018264 ± 0.000014`, PDE RMS
-`0.71661 ± 0.00094`. Conditional FNO point estimate is
+Three-seed result: test L2 `0.017741 ± 0.000034`, PDE RMS
+`0.71454 ± 0.00171`. Conditional FNO point estimate is
 `0.018383 ± 0.000233`; the L2 difference is not statistically significant
-(Welch `p=0.471`, paired `p=0.744`). Rebuild the figure with:
+(seed Welch `p=0.039`, paired `p=0.080`, borderline). Rebuild the figure with:
 
 ```powershell
 code\.venv\Scripts\python.exe analysis_plots_clean\make_refiner_three_seed_figure.py
@@ -436,7 +437,7 @@ code\.venv\Scripts\python.exe analysis_plots_clean\paired_refiner_vs_fno.py
 
 It computes seed-averaged per-sample relative L2, paired t-test, Wilcoxon, and
 a 20,000-sample bootstrap CI. Unified L2 is statistically indistinguishable
-from FNO (`p=0.744`, CI crosses zero), while `Nu=0.01` favors PG and `Nu=0.1`
+from FNO (`p=0.080`, CI is borderline), while `Nu=0.01` favors PG and `Nu=0.1`
 favors FNO.
 
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,

@@ -263,20 +263,20 @@
   "downstream_refiner_three_seed": {
     "summary_file": "analysis_plots_clean/refiner_three_seed.json",
     "test_mean_l2": {
-      "mean": 0.018264109268784523,
-      "std": 1.446294114070291e-05
+      "mean": 0.017740741061667602,
+      "std": 3.367724811017314e-05
     },
     "test_pde_rms": {
-      "mean": 0.7166098554929098,
-      "std": 0.0009380795859781408
+      "mean": 0.714544286330541,
+      "std": 0.0017054151532406381
     },
-    "parameter_count": 502812,
-    "refiner_parameters": 3393,
-    "paired_unified_p": 0.7442883849143982,
+    "parameter_count": 502813,
+    "refiner_parameters": 3394,
+    "paired_unified_p": 0.08000566810369492,
     "paired_unified_ci": [
-      -0.0008276014690636657,
-      0.0006054003722965717
+      -0.0013623680948512628,
+      8.624123674962826e-05
     ],
-    "note": "h64 refiner; L2 point estimate below FNO but not statistically significant."
+    "note": "Two-expert refiner; L2 point estimate is 3.5% below FNO, paired p=0.080."
   }
 }

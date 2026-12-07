@@ -67,6 +67,7 @@ class OperatorConfig:
     grid_output_physics_refiner_hidden: int = 0
     grid_output_physics_refiner_kernel: int = 5
     grid_output_refiner_viscosity: bool = False
+    grid_output_refiner_experts: int = 1
     viscosity_conditioning: bool = False
     viscosity_film_conditioning: bool = False
     viscosity_spectral_gain: bool = False
@@ -667,8 +668,8 @@ class CoordAttentionOperator(nn.Module):
                 self.grid_physics_derivative_refiner[-1].weight
             )
             nn.init.zeros_(self.grid_physics_derivative_refiner[-1].bias)
-        self.grid_output_physics_refiner = (
-            nn.Sequential(
+        def make_output_refiner() -> nn.Sequential:
+            return nn.Sequential(
                 nn.Conv2d(
                     4 if cfg.grid_output_refiner_viscosity else 3,
                     cfg.grid_output_physics_refiner_hidden,
@@ -682,15 +683,25 @@ class CoordAttentionOperator(nn.Module):
                     padding=cfg.grid_output_physics_refiner_kernel // 2,
                 ),
             )
-            if cfg.grid_output_physics_refiner
+
+        self.grid_output_physics_refiner = None
+        self.grid_output_physics_refiner_experts = None
+        if (
+            cfg.grid_output_physics_refiner
             and cfg.grid_output_physics_refiner_hidden > 0
-            else None
-        )
-        if self.grid_output_physics_refiner is not None:
-            nn.init.zeros_(
-                self.grid_output_physics_refiner[-1].weight
-            )
-            nn.init.zeros_(self.grid_output_physics_refiner[-1].bias)
+        ):
+            expert_count = max(1, cfg.grid_output_refiner_experts)
+            if expert_count > 1:
+                self.grid_output_physics_refiner_experts = nn.ModuleList(
+                    [make_output_refiner() for _ in range(expert_count)]
+                )
+                for refiner in self.grid_output_physics_refiner_experts:
+                    nn.init.zeros_(refiner[-1].weight)
+                    nn.init.zeros_(refiner[-1].bias)
+            else:
+                self.grid_output_physics_refiner = make_output_refiner()
+                nn.init.zeros_(self.grid_output_physics_refiner[-1].weight)
+                nn.init.zeros_(self.grid_output_physics_refiner[-1].bias)
         self.output_refiner_viscosity_scale = (
             nn.Parameter(torch.zeros(1))
             if cfg.grid_output_refiner_viscosity
@@ -889,7 +900,10 @@ class CoordAttentionOperator(nn.Module):
         field: torch.Tensor,
         viscosity: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        if self.grid_output_physics_refiner is None:
+        if (
+            self.grid_output_physics_refiner is None
+            and self.grid_output_physics_refiner_experts is None
+        ):
             return field
         features = normalized_pde_feature_channels(
             field,
@@ -927,9 +941,28 @@ class CoordAttentionOperator(nn.Module):
                 ],
                 dim=1,
             )
-        return field + self.grid_output_physics_refiner(
-            features
-        ).squeeze(1)
+        if self.grid_output_physics_refiner_experts is None:
+            return field + self.grid_output_physics_refiner(
+                features
+            ).squeeze(1)
+        if len(self.grid_output_physics_refiner_experts) != 2:
+            raise ValueError("exactly two output refiner experts are required")
+        if viscosity is None:
+            return field + self.grid_output_physics_refiner_experts[0](
+                features
+            ).squeeze(1)
+        high_mask = viscosity > 0.05
+        low_mask = ~high_mask
+        correction = torch.zeros_like(field)
+        if low_mask.any():
+            correction[low_mask] = self.grid_output_physics_refiner_experts[0](
+                features[low_mask]
+            ).squeeze(1)
+        if high_mask.any():
+            correction[high_mask] = self.grid_output_physics_refiner_experts[1](
+                features[high_mask]
+            ).squeeze(1)
+        return field + correction
 
     def reconstruct(self, u0: torch.Tensor) -> torch.Tensor:
         if self.dynamics is None:

@@ -19,9 +19,9 @@ from coord_attention_operator import CoordAttentionOperator, OperatorConfig
 
 
 PG_RUNS = [
-    "refiner_h64k7_s1_2k",
-    "refiner_h64k7_s2_2k",
-    "refiner_h64k7_s3_2k",
+    "refiner_h32x2k7_s1_2k",
+    "refiner_h32x2k7_s2_2k",
+    "refiner_h32x2k7_s3_2k",
 ]
 FNO_RUNS = [
     "conditional_fno_s7_24k",
