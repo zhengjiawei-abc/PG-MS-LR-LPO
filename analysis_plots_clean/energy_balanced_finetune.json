@@ -127,8 +127,9 @@
   },
   "downstream_refiner_three_seed": {
     "summary_file": "analysis_plots_clean/refiner_three_seed.json",
-    "test_mean_l2": 0.01834691533197959,
-    "test_pde_rms": 0.7157514293988546,
-    "parameter_count": 501116
+    "test_mean_l2": 0.018264109268784523,
+    "test_pde_rms": 0.7166098554929098,
+    "parameter_count": 502812,
+    "refiner_parameters": 3393
   }
 }

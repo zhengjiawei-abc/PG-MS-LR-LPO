@@ -76,7 +76,7 @@ def main() -> None:
     ax.text(
         0.02,
         0.96,
-        "FNO mean ± std: 0.018383 ± 0.000233; Welch p = 0.815",
+        "FNO mean ± std: 0.018383 ± 0.000233; Welch p = 0.471",
         transform=ax.transAxes,
         fontsize=7.2,
         color="#64748B",
@@ -137,7 +137,7 @@ def main() -> None:
 
     fig.suptitle(
         "Lightweight output PDE refiner: three-seed Burgers result "
-        "(501,116 parameters)",
+        f"({data['parameter_count']:,} parameters)",
         fontsize=12,
         fontweight="bold",
         y=1.02,
