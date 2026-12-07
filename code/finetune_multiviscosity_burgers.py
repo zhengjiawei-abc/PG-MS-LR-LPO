@@ -13,6 +13,7 @@ import torch
 
 from burgers_common import NU, count_parameters, load_split, relative_l2, set_seed
 from coord_attention_operator import CoordAttentionOperator, OperatorConfig
+from pde_residual_1d import normalized_pde_residual
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,6 +131,19 @@ def data_objective(
     return (squared_error.mean(dim=1) * weights).mean()
 
 
+def pde_objective(
+    prediction: torch.Tensor,
+    viscosity: float,
+) -> torch.Tensor:
+    relative_mse, _ = normalized_pde_residual(
+        prediction,
+        "burgers",
+        1.0,
+        nu=viscosity,
+    )
+    return relative_mse
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--source-checkpoint", type=Path, default=DEFAULT_SOURCE)
@@ -145,6 +159,7 @@ def main() -> None:
         choices=("mse", "energy_balanced"),
         default="mse",
     )
+    parser.add_argument("--physics-weight", type=float, default=0.0)
     parser.add_argument(
         "--viscosity-film-conditioning",
         action="store_true",
@@ -342,6 +357,7 @@ def main() -> None:
         data_001_sum = 0.0
         data_01_sum = 0.0
         distillation_sum = 0.0
+        pde_sum = 0.0
         for _ in range(args.grad_accum):
             half = micro_batch_size // 2
             index_001 = torch.randint(0, train_001.shape[0], (half,))
@@ -385,17 +401,32 @@ def main() -> None:
             else:
                 teacher_001 = None
                 distillation = prediction.new_zeros(())
+            if args.physics_weight > 0:
+                pde_001 = pde_objective(prediction[:half], NU)
+                pde_01 = pde_objective(
+                    prediction[half:],
+                    0.1,
+                )
+                physics_loss = 0.5 * (pde_001 + pde_01)
+            else:
+                physics_loss = prediction.new_zeros(())
             data_loss = (
                 args.nu001_weight * data_001
                 + args.nu01_weight * data_01
             ) / task_weight_sum
-            loss = data_loss + args.distill_weight * distillation
+            loss = (
+                data_loss
+                + args.distill_weight * distillation
+                + args.physics_weight * physics_loss
+            )
             loss_sum += float(loss.detach())
             data_001_sum += float(data_001.detach())
             data_01_sum += float(data_01.detach())
             distillation_sum += float(distillation.detach())
+            pde_sum += float(physics_loss.detach())
             (loss / args.grad_accum).backward()
             del prediction, data_loss, loss, data_001, data_01, distillation
+            del physics_loss
             del target, viscosity
             if teacher_001 is not None:
                 del teacher_001
@@ -415,6 +446,7 @@ def main() -> None:
                 "data_nu0.01": data_001_sum / args.grad_accum,
                 "data_nu0.1": data_01_sum / args.grad_accum,
                 "distillation": distillation_sum / args.grad_accum,
+                "physics_loss": pde_sum / args.grad_accum,
                 **metrics,
             }
             point["selection_score"] = selection_score(
@@ -467,6 +499,7 @@ def main() -> None:
             "seed": args.seed,
             "distill_weight": args.distill_weight,
             "loss": args.loss,
+            "physics_weight": args.physics_weight,
             "viscosity_film_conditioning": (
                 args.viscosity_film_conditioning
             ),

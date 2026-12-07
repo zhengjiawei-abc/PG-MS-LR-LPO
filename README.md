@@ -74,9 +74,14 @@ test 平均 L2/PDE RMS 从 `0.021281 / 0.76097` 降到 `0.021221 / 0.75550`；
 这组动态调权已在该 checkpoint 上收敛。进一步把普通 MSE 改为能量平衡 MSE
 （网络与参数不变），从 v3 依次微调 4K 步，再用 `Nu=0.01:0.1 = 0.35:0.65`
 做 500 步任务加权；dev `0.0206464 → 0.0197694`、test
-`0.021189 → 0.020211`，共享评估器为 `0.020205`、PDE RMS `0.75685`。
+`0.021189 → 0.020211`，共享评估器为 `0.020211`、PDE RMS `0.75729`。
 统一平均改善约 `4.62%`，`Nu=0.01/0.1` 分别为 `0.021459/0.018963`。
 Conditional FNO 仍领先约 `9.05%`，但差距已从 `13.2%` 明显缩小。
+
+进一步做 PINN 权重扫描：任务权重 `0.20/0.80` 比 `0.35/0.65` 更低 L2，
+再叠加 `2e-5` PDE 权重可到 `0.020107`（PDE RMS `0.75809`）；`1e-4`
+PDE 权重给出更平衡的 `0.020128 / 0.75745`。所有扫描点的 PDE RMS 仍高于
+v3 的 `0.75596`，说明权重能改善 L2，但不能替代结构层面的残差修正。
 
 ```text
 u0(x) -> context encoder
@@ -101,6 +106,8 @@ u0(x) -> context encoder
 ![Live adaptive physics Web 3D controller](analysis_plots_clean/adaptive_physics_live_web.png)
 
 ![Energy-balanced fine-tuning](analysis_plots_clean/energy_balanced_finetune.png)
+
+![PINN loss-weight sweep](analysis_plots_clean/pinn_weight_sweep.png)
 
 ## 标准模型
 
@@ -637,6 +644,7 @@ python code/run_pg_advection_output_refiner_queue.py \
 | `code/operator_2d_common.py` | 二维误差、时窗和不可压缩散度工具 |
 | `analysis_plots_clean/make_current_figures.py` | 生成 README 当前图片 |
 | `analysis_plots_clean/make_energy_balanced_figure.py` | 能量平衡微调轨迹与 FNO 对比图 |
+| `analysis_plots_clean/make_pinn_weight_sweep.py` | 任务/PDE 权重扫描与权衡图 |
 
 ## 已知限制
 
@@ -684,8 +692,12 @@ python code/run_pg_advection_output_refiner_queue.py \
   的相对误差约为高能量样本的 2–5 倍。改用无参数、无结构变化的能量平衡 MSE
   后，从 v3 继续四段微调（1K/2K/3K/4K），再做 500 步
   `Nu=0.01:0.1 = 0.35:0.65` 任务加权，得到 dev `0.0197694`、test
-  `0.020211`（共享评估器 `0.020205`、PDE RMS `0.75685`）。相对 v3 统一平均
+  `0.020211`（共享评估器 `0.020211`、PDE RMS `0.75729`）。相对 v3 统一平均
   改善约 `4.62%`，两个粘度均改善；Conditional FNO 仍领先约 `9.05%`。
+- PINN 权重扫描的 L2 最优组合为任务 `0.20/0.80` + PDE `2e-5`：
+  test `0.020107`、PDE RMS `0.75809`；PDE `1e-4` 的平衡点为
+  `0.020128 / 0.75745`。任务权重超过 `0.80` 后开始退化，且所有扫描点的
+  PDE RMS 都高于 v3 的 `0.75596`。
 - Advection β=1 输出修正器可零样本迁移到 β≤0.7；β≥2 应使用专用残差分支，
   β=7 仍落后 FNO。
 - 二维 diffusion-reaction 当前从 `t=10` 的可辨识状态推进；从随机噪声 `t=0`

@@ -369,12 +369,33 @@ FT-5K: source=energy_balanced_ft_4k, lr=5e-7, seed=43,
 ```
 
 Each stage selects on dev and evaluates test once. The best selected dev score is
-`0.019769`; test is `0.020211` in the training script and `0.020205` in the
-shared evaluator, with PDE RMS `0.75685`. A further 500-step run at `2.5e-7`
+`0.019769`; test is `0.020211` in the training script and `0.020211` in the
+shared evaluator, with PDE RMS `0.75729`. A further 500-step run at `2.5e-7`
 did not beat this dev score. The summary and figure can be rebuilt with:
 
 ```powershell
 code\.venv\Scripts\python.exe analysis_plots_clean\make_energy_balanced_figure.py
+```
+
+PINN weight sweep uses the same 500-step command with these overrides:
+
+| run | task weights (0.01/0.1) | PDE weight | seed | output |
+|---|---:|---:|---:|---|
+| task25 | 0.25 / 0.75 | 0 | 53 | `weight_task25_500` |
+| task20 | 0.20 / 0.80 | 0 | 71 | `weight_task20_500` |
+| task15 | 0.15 / 0.85 | 0 | 79 | `weight_task15_500` |
+| task20 + PDE5 | 0.20 / 0.80 | 5e-6 | 83 | `weight_task20_pde5_500` |
+| task20 + PDE20 | 0.20 / 0.80 | 2e-5 | 89 | `weight_task20_pde20_500` |
+| task20 + PDE100 | 0.20 / 0.80 | 1e-4 | 97 | `weight_task20_pde100_500` |
+
+The task sweep starts from `energy_balanced_taskweight_5k/model.pt`; the PDE
+sweep starts from `weight_task20_500/model.pt`. Results are selected on dev;
+test and PDE RMS are read after selection. The L2-priority result is
+`0.020107 / 0.75809`; the balanced point is `0.020128 / 0.75745`. Rebuild the
+weight figure with:
+
+```powershell
+code\.venv\Scripts\python.exe analysis_plots_clean\make_pinn_weight_sweep.py
 ```
 
 The adaptive trainer writes `training_dynamics.gif`, `training_dashboard.png`,
@@ -423,6 +444,9 @@ once after restoring the best dev state.
 - `analysis_plots_clean/adaptive_physics_live_web.png`
 - `analysis_plots_clean/energy_balanced_finetune.png`
 - `analysis_plots_clean/energy_balanced_finetune.json`
+- `analysis_plots_clean/pinn_weight_sweep.png`
+- `analysis_plots_clean/pinn_weight_sweep.json`
+- `analysis_plots_clean/make_pinn_weight_sweep.py`
 - `analysis_plots_clean/advection_refiner_generalization.json`
 - `analysis_plots_clean/physics_2d_audit.json`
 - `analysis_plots_clean/diffusion_sorption_audit.json`

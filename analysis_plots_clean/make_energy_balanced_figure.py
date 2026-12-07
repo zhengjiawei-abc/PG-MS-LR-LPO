@@ -29,14 +29,14 @@ FNO_TEST = {
     "mean": 0.01838280325321831,
 }
 STANDARD_EVAL_TEST = {
-    "nu0.01": 0.021461183205246925,
-    "nu0.1": 0.018949253484606743,
-    "mean": 0.020205218344926834,
+    "nu0.01": 0.02145935781300068,
+    "nu0.1": 0.0189632810652256,
+    "mean": 0.02021131943911314,
 }
 STANDARD_EVAL_PDE = {
-    "nu0.01": 0.5830321907997131,
-    "nu0.1": 0.9306671619415283,
-    "mean": 0.7568496763706207,
+    "nu0.01": 0.5831740498542786,
+    "nu0.1": 0.9314132332801819,
+    "mean": 0.7572936415672302,
 }
 
 
@@ -88,8 +88,8 @@ def main() -> None:
         "standard_evaluator_test": STANDARD_EVAL_TEST,
         "standard_evaluator_pde_rms": STANDARD_EVAL_PDE,
         "evaluator_note": (
-            "The training script reports 0.020211; the shared adaptive evaluator "
-            "reports 0.020205 on the same test split."
+            "The training script and CUDA evaluator both report 0.020211 on the "
+            "same test split; CPU evaluation differs at the 1e-5 level."
         ),
         "conditional_fno": {"test": FNO_TEST},
         "improvement_over_v3": {

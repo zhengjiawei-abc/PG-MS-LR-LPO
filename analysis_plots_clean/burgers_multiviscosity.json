@@ -272,7 +272,7 @@
     "nu0.1_test_l2": 0.03118484653532505,
     "best_dev_score": 0.02934863604605198
   },
-  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized latent FiLM conditioner, low-learning-rate refinement, and an initial-condition constraint reach a test mean of 0.021842. Adding 96 parameters of viscosity-conditioned spectral-mode gain inside the latent spectral mixer and adapting the full model reduces test L2 to 0.021940 on Nu=0.01 and 0.020626 on Nu=0.1, averaging 0.021283. The jointly conditioned FNO remains better on the unified average at 0.018383, while PG retains a 26.3% advantage on Nu=0.01 and FNO has a 66.1% advantage on Nu=0.1. A single-viscosity specialized FNO remains about 7.0 times better than spectral-gain PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient; larger decoder grids, more rollout steps, output residual heads, initial-field blending, and smoothing all failed under dev selection. Two live Web-controlled 500-step runs reach test mean 0.021189 with a spread of 2.2e-7 and mean PDE RMS 0.75602, a 0.43% / 0.65% improvement over the source spectral-gain model. This confirms a small, repeatable training-time gain, but the unified Conditional FNO mean of 0.018383 remains 13.2% lower. Two further live continuations (1000 steps at 1e-7, 500 steps at 2e-7) failed to beat the v3 dev best of 0.0206464; the selected checkpoint remains v3. Energy-balanced MSE fine-tuning followed by Nu=0.35/0.65 task reweighting reduces test mean L2 to 0.020211 (Nu=0.01 0.021459, Nu=0.1 0.018963), 4.62% below v3; the shared evaluator gives 0.020205 and PDE RMS 0.75685. Conditional FNO remains 9.05% lower on the unified mean, so the objective correction narrows but does not close the architecture gap.",
+  "conclusion": "The full-data baseline confirms that sample count is not the main bottleneck. A zero-initialized latent FiLM conditioner, low-learning-rate refinement, and an initial-condition constraint reach a test mean of 0.021842. Adding 96 parameters of viscosity-conditioned spectral-mode gain inside the latent spectral mixer and adapting the full model reduces test L2 to 0.021940 on Nu=0.01 and 0.020626 on Nu=0.1, averaging 0.021283. The jointly conditioned FNO remains better on the unified average at 0.018383, while PG retains a 26.3% advantage on Nu=0.01 and FNO has a 66.1% advantage on Nu=0.1. A single-viscosity specialized FNO remains about 7.0 times better than spectral-gain PG on Nu=0.1. Error decomposition shows the remaining PG gap is largest in the early transient; larger decoder grids, more rollout steps, output residual heads, initial-field blending, and smoothing all failed under dev selection. Two live Web-controlled 500-step runs reach test mean 0.021189 with a spread of 2.2e-7 and mean PDE RMS 0.75602, a 0.43% / 0.65% improvement over the source spectral-gain model. This confirms a small, repeatable training-time gain, but the unified Conditional FNO mean of 0.018383 remains 13.2% lower. Two further live continuations (1000 steps at 1e-7, 500 steps at 2e-7) failed to beat the v3 dev best of 0.0206464; the selected checkpoint remains v3. Energy-balanced MSE fine-tuning followed by Nu=0.35/0.65 task reweighting reduces test mean L2 to 0.020211 (Nu=0.01 0.021459, Nu=0.1 0.018963), 4.62% below v3; the shared evaluator gives 0.020205 and PDE RMS 0.75685. Conditional FNO remains 9.05% lower on the unified mean, so the objective correction narrows but does not close the architecture gap. PINN weight sweep: task 0.20/0.80 + PDE 2e-5 gives the lowest test L2 0.020107 (PDE RMS 0.75809); PDE 1e-4 gives the balanced point 0.020128/0.75745. All sweep PDE RMS values remain above v3 0.75596, so weight tuning improves L2 but not the physical residual floor.",
   "energy_balanced_finetune": {
     "task": "Energy-balanced MSE fine-tuning from the live adaptive PG checkpoint",
     "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
@@ -372,16 +372,16 @@
       "nu01_weight": 0.65
     },
     "standard_evaluator_test": {
-      "nu0.01": 0.021461183205246925,
-      "nu0.1": 0.018949253484606743,
-      "mean": 0.020205218344926834
+      "nu0.01": 0.02145935781300068,
+      "nu0.1": 0.0189632810652256,
+      "mean": 0.02021131943911314
     },
     "standard_evaluator_pde_rms": {
-      "nu0.01": 0.5830321907997131,
-      "nu0.1": 0.9306671619415283,
-      "mean": 0.7568496763706207
+      "nu0.01": 0.5831740498542786,
+      "nu0.1": 0.9314132332801819,
+      "mean": 0.7572936415672302
     },
-    "evaluator_note": "The training script reports 0.020211; the shared adaptive evaluator reports 0.020205 on the same test split.",
+    "evaluator_note": "The training script and CUDA evaluator both report 0.020211 on the same test split; CPU evaluation differs at the 1e-5 level.",
     "conditional_fno": {
       "test": {
         "nu0.01": 0.02977506498219166,
@@ -400,5 +400,145 @@
       "nu0.01": 0.35,
       "nu0.1": 0.65
     }
+  },
+  "pinn_weight_sweep": {
+    "summary_file": "analysis_plots_clean/pinn_weight_sweep.json",
+    "figure": "analysis_plots_clean/pinn_weight_sweep.png",
+    "protocol": "500 steps, lr=5e-7, energy-balanced MSE, dev selection; test read after selection",
+    "runs": [
+      {
+        "id": "v3",
+        "run_dir": "live_web_training_v3",
+        "nu001_weight": 0.5,
+        "nu01_weight": 0.5,
+        "physics_weight": 0.0,
+        "dev_l2": 0.020646413788199425,
+        "nu0.01_l2": 0.021881604567170143,
+        "nu0.1_l2": 0.020497219637036324,
+        "test_l2": 0.021189412102103233,
+        "test_pde_rms": 0.75596484541893
+      },
+      {
+        "id": "task35",
+        "run_dir": "energy_balanced_taskweight_5k",
+        "nu001_weight": 0.35,
+        "nu01_weight": 0.65,
+        "physics_weight": 0.0,
+        "dev_l2": 0.019769382663071156,
+        "nu0.01_l2": 0.02145935781300068,
+        "nu0.1_l2": 0.0189632810652256,
+        "test_l2": 0.02021131943911314,
+        "test_pde_rms": 0.7572936415672302
+      },
+      {
+        "id": "task25",
+        "run_dir": "weight_task25_500",
+        "nu001_weight": 0.25,
+        "nu01_weight": 0.75,
+        "physics_weight": 0.0,
+        "dev_l2": 0.019736818969249725,
+        "nu0.01_l2": 0.021539507433772087,
+        "nu0.1_l2": 0.018793998286128044,
+        "test_l2": 0.020166752859950066,
+        "test_pde_rms": 0.75774285197258
+      },
+      {
+        "id": "task20",
+        "run_dir": "weight_task20_500",
+        "nu001_weight": 0.2,
+        "nu01_weight": 0.8,
+        "physics_weight": 0.0,
+        "dev_l2": 0.019708476960659027,
+        "nu0.01_l2": 0.02159810997545719,
+        "nu0.1_l2": 0.018668411299586296,
+        "test_l2": 0.020133260637521744,
+        "test_pde_rms": 0.7580237984657288
+      },
+      {
+        "id": "task15",
+        "run_dir": "weight_task15_500",
+        "nu001_weight": 0.15,
+        "nu01_weight": 0.85,
+        "physics_weight": 0.0,
+        "dev_l2": 0.01973802875727415,
+        "nu0.01_l2": 0.02162119932472706,
+        "nu0.1_l2": 0.018726060166954994,
+        "test_l2": 0.020173629745841026,
+        "test_pde_rms": 0.7579680979251862
+      },
+      {
+        "id": "task20_pde5",
+        "run_dir": "weight_task20_pde5_500",
+        "nu001_weight": 0.2,
+        "nu01_weight": 0.8,
+        "physics_weight": 5e-06,
+        "dev_l2": 0.019680547527968884,
+        "nu0.01_l2": 0.021639011800289154,
+        "nu0.1_l2": 0.01858917810022831,
+        "test_l2": 0.020114094950258732,
+        "test_pde_rms": 0.7580848336219788
+      },
+      {
+        "id": "task20_pde20",
+        "run_dir": "weight_task20_pde20_500",
+        "nu001_weight": 0.2,
+        "nu01_weight": 0.8,
+        "physics_weight": 2e-05,
+        "dev_l2": 0.019675672985613346,
+        "nu0.01_l2": 0.021644312888383865,
+        "nu0.1_l2": 0.018570158630609512,
+        "test_l2": 0.02010723575949669,
+        "test_pde_rms": 0.7580875158309937
+      },
+      {
+        "id": "task20_pde100",
+        "run_dir": "weight_task20_pde100_500",
+        "nu001_weight": 0.2,
+        "nu01_weight": 0.8,
+        "physics_weight": 0.0001,
+        "dev_l2": 0.019691137596964836,
+        "nu0.01_l2": 0.021706681698560715,
+        "nu0.1_l2": 0.01854853518307209,
+        "test_l2": 0.020127608440816402,
+        "test_pde_rms": 0.7574509680271149
+      }
+    ],
+    "best_l2": {
+      "id": "task20_pde20",
+      "run_dir": "weight_task20_pde20_500",
+      "nu001_weight": 0.2,
+      "nu01_weight": 0.8,
+      "physics_weight": 2e-05,
+      "dev_l2": 0.019675672985613346,
+      "nu0.01_l2": 0.021644312888383865,
+      "nu0.1_l2": 0.018570158630609512,
+      "test_l2": 0.02010723575949669,
+      "test_pde_rms": 0.7580875158309937
+    },
+    "balanced": {
+      "id": "task20_pde100",
+      "run_dir": "weight_task20_pde100_500",
+      "nu001_weight": 0.2,
+      "nu01_weight": 0.8,
+      "physics_weight": 0.0001,
+      "dev_l2": 0.019691137596964836,
+      "nu0.01_l2": 0.021706681698560715,
+      "nu0.1_l2": 0.01854853518307209,
+      "test_l2": 0.020127608440816402,
+      "test_pde_rms": 0.7574509680271149
+    },
+    "pde_priority": {
+      "id": "task35",
+      "run_dir": "energy_balanced_taskweight_5k",
+      "nu001_weight": 0.35,
+      "nu01_weight": 0.65,
+      "physics_weight": 0.0,
+      "dev_l2": 0.019769382663071156,
+      "nu0.01_l2": 0.02145935781300068,
+      "nu0.1_l2": 0.0189632810652256,
+      "test_l2": 0.02021131943911314,
+      "test_pde_rms": 0.7572936415672302
+    },
+    "conclusion": "Task weighting at 0.20/0.80 gives the best L2 boundary; adding PDE weight 2e-5 reaches 0.020107 but PDE RMS rises to 0.75809. PDE weight 1e-4 is a more balanced 0.020128/0.75745. All sweep PDE RMS values remain above v3 0.75596."
   }
 }

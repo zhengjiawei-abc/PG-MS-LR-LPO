@@ -241,9 +241,23 @@
     "summary_file": "analysis_plots_clean/energy_balanced_finetune.json",
     "source_checkpoint": "experiments/burgers_multiviscosity/live_web_training_v3/model.pt",
     "selected_test_mean_l2": 0.02021131943911314,
-    "selected_test_pde_rms": 0.7568496763706207,
+    "selected_test_pde_rms": 0.7572936415672302,
     "improvement_over_v3_test_mean_l2": 0.04615949976700907,
     "conditional_fno_relative_gap": 0.09046990679669668,
     "note": "Network and parameter count unchanged; energy-balanced MSE plus 0.35/0.65 task reweighting is the current best Burgers checkpoint."
+  },
+  "downstream_pinn_weight_sweep": {
+    "summary_file": "analysis_plots_clean/pinn_weight_sweep.json",
+    "best_l2": {
+      "run": "weight_task20_pde20_500",
+      "test_l2": 0.02010723575949669,
+      "pde_rms": 0.7580875158309937
+    },
+    "balanced": {
+      "run": "weight_task20_pde100_500",
+      "test_l2": 0.020127608440816402,
+      "pde_rms": 0.7574509680271149
+    },
+    "note": "Weight sweep confirms a tradeoff between L2 and PDE RMS; see pinn_weight_sweep.json."
   }
 }

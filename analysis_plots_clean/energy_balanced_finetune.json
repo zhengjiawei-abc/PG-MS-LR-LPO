@@ -97,16 +97,16 @@
     "nu01_weight": 0.65
   },
   "standard_evaluator_test": {
-    "nu0.01": 0.021461183205246925,
-    "nu0.1": 0.018949253484606743,
-    "mean": 0.020205218344926834
+    "nu0.01": 0.02145935781300068,
+    "nu0.1": 0.0189632810652256,
+    "mean": 0.02021131943911314
   },
   "standard_evaluator_pde_rms": {
-    "nu0.01": 0.5830321907997131,
-    "nu0.1": 0.9306671619415283,
-    "mean": 0.7568496763706207
+    "nu0.01": 0.5831740498542786,
+    "nu0.1": 0.9314132332801819,
+    "mean": 0.7572936415672302
   },
-  "evaluator_note": "The training script reports 0.020211; the shared adaptive evaluator reports 0.020205 on the same test split.",
+  "evaluator_note": "The training script and CUDA evaluator both report 0.020211 on the same test split; CPU evaluation differs at the 1e-5 level.",
   "conditional_fno": {
     "test": {
       "nu0.01": 0.02977506498219166,
@@ -119,5 +119,10 @@
     "nu0.01_l2_reduction": 0.019296882587987993,
     "nu0.1_l2_reduction": 0.07483642166955447
   },
-  "conditional_fno_relative_gap": 0.09046990679669668
+  "conditional_fno_relative_gap": 0.09046990679669668,
+  "downstream_pinn_weight_sweep": {
+    "summary_file": "analysis_plots_clean/pinn_weight_sweep.json",
+    "best_l2_run": "weight_task20_pde20_500",
+    "balanced_run": "weight_task20_pde100_500"
+  }
 }

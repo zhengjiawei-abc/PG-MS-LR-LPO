@@ -129,6 +129,12 @@ FIGURES = {
             "图 15. 能量平衡微调的 dev/test 轨迹及与 Conditional FNO 的粘度分解对比。",
         )
     ],
+    "### 5.15 PINN 权重扫描": [
+        (
+            ROOT / "analysis_plots_clean" / "pinn_weight_sweep.png",
+            "图 16. 任务权重与 PDE 物理权重对 test L2/PDE RMS 的权衡。",
+        )
+    ],
 }
 
 
@@ -491,7 +497,7 @@ def cover_story(styles: dict[str, ParagraphStyle]) -> list:
         ["参数网格", "beta = 0.1, 0.2, 0.4, 0.7, 1.0, 2.0, 4.0, 7.0"],
         ["标准参数预算", "501,435"],
         ["参数匹配 FNO", "503,165"],
-        ["版本日期", "2026-12-06"],
+        ["版本日期", "2026-12-07"],
     ]
     table = Table(
         [
@@ -564,6 +570,7 @@ def markdown_story(
         "### 5.6 β=7 结构消融",
         "### 5.7 二维扩展结果",
         "### 5.9 PINO 对比",
+        "### 5.15 PINN 权重扫描",
     }
 
     def flush_paragraph() -> None:
