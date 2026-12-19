@@ -1,0 +1,70 @@
+{
+  "title": "High-viscosity Burgers held-out comparison",
+  "viscosity": 0.1,
+  "metrics": [
+    "Mean per-example relative L2 (lower is better)",
+    "PDE residual RMS (lower is better)"
+  ],
+  "models": [
+    {
+      "name": "PG time-gated (previous)",
+      "id": "pg_previous",
+      "metrics": {
+        "mean": [
+          0.0075326703468648094,
+          0.7337597118885807
+        ],
+        "sd": [
+          9.42243425259463e-06,
+          0.0001238927208781227
+        ],
+        "n_seeds": 3,
+        "n_test_examples": 1000
+      }
+    },
+    {
+      "name": "PG mode-aware (latest)",
+      "id": "pg_modeaware",
+      "metrics": {
+        "mean": [
+          0.007514908790006302,
+          0.7334111002402323
+        ],
+        "sd": [
+          1.5288368959841805e-05,
+          4.7550959048082815e-05
+        ],
+        "n_seeds": 3,
+        "n_test_examples": 1000
+      }
+    },
+    {
+      "name": "FNO fixed initial condition",
+      "id": "fno_fixed_ic",
+      "metrics": {
+        "mean": [
+          0.0065625352884332334,
+          0.8456580133063816
+        ],
+        "sd": [
+          0.00024387932858153038,
+          0.0012824364582088952
+        ],
+        "n_seeds": 3,
+        "n_test_examples": 1000
+      }
+    }
+  ],
+  "protocol_notes": [
+    "All scores use 1,000 test examples at viscosity 0.1 and the shared residual metric.",
+    "PG readout seeds share a frozen upstream trunk; they are not three independent end-to-end model trainings.",
+    "FNO uses three independent checkpoints and fixed initial-condition output protocol.",
+    "The mode-aware change adds a normalized frequency coordinate to the local gate input (+8 parameters in that correction module); checkpoint selection used the development split.",
+    "Dataset caches and upstream checkpoints are not bundled in the repository."
+  ],
+  "source_files": [
+    "gate_expand_001/summary.json",
+    "modeaware_002/test_eval.json",
+    "ceiling_fno_test_001.json"
+  ]
+}

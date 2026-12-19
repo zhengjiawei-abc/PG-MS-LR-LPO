@@ -2,7 +2,70 @@
 
 **Physics-Guided Multi-Scale Low-Rank Latent PDE Operator (PG-MS-LR-LPO)**
 
-当前标准模型是在原 MS-LR-LPO 上加入可选周期常速平移分支和导数感知物理残差
+## 最新高黏度 Burgers 结构实验（探索性，不替换默认模型）
+
+在逐帧动态频域门控中，为局部修正器加入归一化频率坐标（修正模块仅增加 8 个参数），并在开发集上选择 checkpoint。续训到预设平台判据后，记录 ν=0.1、1000 条保留测试样本的结果：
+
+| 模型 | 测试相对 L2 ↓ | 测试 PDE 残差 RMS ↓ |
+|---|---:|---:|
+| PG 逐帧门控（前一版） | 0.00753267 ± 0.00000879 | 0.733760 ± 0.000136 |
+| PG 频率感知门控（最新） | 0.00751491 ± 0.00001525 | 0.733411 ± 0.000048 |
+| 参数匹配 FNO，首帧固定 | 0.00656254 ± 0.00024388 | 0.845658 ± 0.001282 |
+
+均值 ± 三个 readout/checkpoint 种子的样本标准差。PG 三个种子共享冻结主干，不是三次独立端到端训练；FNO 为三个独立 checkpoint。PG 的 PDE 残差较低，但相对 L2 仍高于 FNO，不能据此声称全面超越 FNO。测试集不用于 checkpoint 选择。数据缓存和上游 checkpoint 未随仓库公开，这是本地实验记录，不是净环境下的独立复现。
+
+[查看测试集对比图](analysis_plots_clean/modeaware_burgers_test_comparison.png) · [汇总数据](analysis_plots_clean/modeaware_burgers_test_summary.json) · [绘图脚本](analysis_plots_clean/make_modeaware_burgers_figure.py)。训练代码：`code/modeaware_001.py`、`code/modeaware_002.py`；平台追加验证：`code/gate_continue_003.py`、`code/gate_continue_004.py`。
+
+## 当前研究主线：双黏度 Burgers（本地实验）
+
+### 双修正头：当前实验版本
+
+固定 V11 主干，按已知黏度选择一个 385 参数修正头。两头分别微调，部署合计 502,737 个学习参数。每组从训练集固定取 2,048 条，学习率 0.003；低、高黏度物理损失权重分别为 0.003、0.0003。以开发集 L2 选优，同时要求该组 PDE 残差不高于 V11。
+
+| 模型 | 低黏度 L2 | 高黏度 L2 | 等权 L2 ↓ | 等权 PDE 残差 ↓ |
+|---|---:|---:|---:|---:|
+| Conditional FNO（503,309 参数） | 0.029273 | 0.006410 | 0.017842 ± 0.000212 | 0.770023 ± 0.004238 |
+| 同一 FNO，首帧替换成已知初值 | 0.029021 | 0.006107 | 0.017564 ± 0.000175 | 0.769514 ± 0.004165 |
+| 双修正头 PG | 0.016990 | 0.013863 | 0.015427 ± 0.000005 | 0.605764 ± 0.000630 |
+
+同一开发集各 1,000 条，均值 ± 样本标准差。PG 只改变修正头小批次抽样种子（291/292/293），共享主干和数据子集；FNO 为已有的三个独立 24k 训练权重（7/11/23）。不是同训练预算或独立测试集结论。PG 的平均优势来自低黏度，高黏度 L2 仍落后。种子 291 的混合精度推理为 35.68 / 41.14 ms（batch 64，低 / 高），同轮 V11 为 37.07 / 42.31 ms。
+
+本地结果目录：`experiments/burgers_multiviscosity/dual_001`。复跑需已有缓存、主干及三个条件 FNO 权重：
+
+```powershell
+$d = "experiments/burgers_multiviscosity/dual_repeat"
+& code/.venv/Scripts/python.exe code/dual_fullgrid.py $d
+& code/.venv/Scripts/python.exe code/compare_dual.py $d
+& code/.venv/Scripts/python.exe code/bench_fullgrid.py "$d/291"
+```
+
+### 前一阶段：仅微调低黏度头
+
+研究问题：保留完整时空解码和多尺度跳连，只按已知黏度选择末端物理修正头，能否降低低黏度误差且不损害高黏度精度？冻结 V11 主干，高黏度沿用旧头，低黏度复制并训练 385 个参数。每批只包含一种已知黏度，不代表已验证对未知黏度的泛化。暂停 POD 压缩与 Flow-JEPA 推理分支。
+
+| 方案 | 学习参数 | 平均相对 L2 ↓ | 平均 PDE 残差 ↓ | 低 / 高黏度 ms ↓ |
+|---|---:|---:|---:|---:|
+| V11 | 502,352 | 0.016039 | 0.626436 | 43.14 / 43.33 |
+| 分黏度头 | 502,737 | 0.015657 | 0.614341 | 42.99 / 43.34 |
+| 分黏度头 + 混合精度加法（mixed） | 502,737 | 0.015657 | 0.614341 | 41.28 / 41.63 |
+
+前两个解码块在残差相加时提升精度，省去单独生成 FP32 卷积输出副本。保留 FP32 残差流。只比较同轮速度：此前 V11 约 34 ms，本轮约 43 ms，绝对耗时有波动。按开发集 L2 选择第 500 步，PDE 残差略高于第 400 步的 0.614271。
+
+开发集每组 1,000 条，按组等权平均。RTX 4060 Laptop，CUDA Graph，batch 64，预热后交替测 6 轮，每轮 8 次取均值，再取轮间中位数，不含数据加载。参数按融合前计。单次训练结果，不是独立测试集或 FNO 对比。下一步优先定位完整解码器的耗时，再做同预算多种子对照。
+
+本地复跑需要已有 Burgers 缓存和 V8/V10 权重，不是全新克隆即可运行的公开基线。低黏度训练取 2,048 条，500 步，每 100 步检查两组开发集，连续两次未通过选优条件则停止。使用新目录避免覆盖历史权重：
+
+```powershell
+$run = "experiments/burgers_multiviscosity/fullgrid_lr30_repeat"
+& code/.venv/Scripts/python.exe code/fullgrid.py $run --lr 0.003
+& code/.venv/Scripts/python.exe code/bench_fullgrid.py $run
+```
+
+本轮目录为 `experiments/burgers_multiviscosity/fullgrid_lr30_291/`，含 head.pt、train.json 和 bench.json。退役脚本仅在本地归档，需要时从项目根目录执行 `& ./experiments/retired_pod_v12_v28/restore.ps1`，按清单校验并恢复。
+
+## 公开基线与技术报告
+
+公开基线是在原 MS-LR-LPO 上加入可选周期常速平移分支和导数感知物理残差
 修正分支的物理引导神经算子。
 主线流程为：
 
